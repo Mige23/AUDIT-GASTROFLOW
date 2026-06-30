@@ -1,0 +1,2470 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Auditoría GastroFlow — Dashboard</title>
+<style>
+/* ===================== THEME VARIABLES ===================== */
+:root {
+  --bg: #0b0e14;
+  --bg-elev: #11151d;
+  --bg-card: #151a24;
+  --bg-hover: #1c2230;
+  --border: #232a3a;
+  --text: #e6e9f0;
+  --text-muted: #8b93a7;
+  --accent: #6366f1;
+  --accent-2: #22d3ee;
+  --ok: #22c55e;
+  --warn: #eab308;
+  --danger: #ef4444;
+  --high: #f97316;
+  --radius: 12px;
+  --shadow: 0 4px 20px rgba(0,0,0,.35);
+  --sidebar-w: 260px;
+  --topbar-h: 60px;
+  --mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+}
+
+[data-theme="light"] {
+  --bg: #f4f6fb;
+  --bg-elev: #ffffff;
+  --bg-card: #ffffff;
+  --bg-hover: #eef1f8;
+  --border: #e2e6f0;
+  --text: #161a23;
+  --text-muted: #5b6275;
+  --shadow: 0 4px 16px rgba(20,25,45,.08);
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-size: 14px;
+  transition: background .2s ease, color .2s ease;
+}
+
+/* ===================== TOPBAR ===================== */
+.topbar {
+  height: var(--topbar-h);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 16px;
+  background: var(--bg-elev);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 50;
+}
+.icon-btn {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 8px;
+  width: 36px;
+  height: 36px;
+  cursor: pointer;
+  font-size: 16px;
+}
+.icon-btn:hover { background: var(--bg-hover); }
+.brand { display: flex; align-items: center; gap: 8px; font-size: 15px; white-space: nowrap; }
+.brand-dot { width: 10px; height: 10px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), var(--accent-2)); }
+.searchbox {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0 12px;
+  height: 38px;
+  max-width: 560px;
+}
+.searchbox input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--text);
+  font-size: 13px;
+}
+.search-icon { opacity: .6; }
+.search-count { font-size: 11px; color: var(--text-muted); white-space: nowrap; }
+.topbar-actions { display: flex; gap: 8px; align-items: center; }
+.btn {
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text);
+  padding: 8px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.btn:hover { background: var(--bg-hover); }
+.btn.ghost { background: transparent; }
+.btn.small { padding: 6px 10px; font-size: 12px; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.primary:hover { filter: brightness(1.1); }
+
+/* ===================== LAYOUT ===================== */
+.layout { display: flex; min-height: calc(100vh - var(--topbar-h)); }
+
+.sidebar {
+  width: var(--sidebar-w);
+  flex-shrink: 0;
+  background: var(--bg-elev);
+  border-right: 1px solid var(--border);
+  padding: 14px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  position: sticky;
+  top: var(--topbar-h);
+  height: calc(100vh - var(--topbar-h));
+  overflow-y: auto;
+  transition: margin-left .2s ease;
+}
+.sidebar.collapsed { margin-left: calc(-1 * var(--sidebar-w)); }
+.sidebar-section-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: var(--text-muted);
+  padding: 14px 10px 6px;
+}
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: transparent;
+  border: none;
+  color: var(--text);
+  text-align: left;
+  padding: 9px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 13.5px;
+}
+.nav-item:hover { background: var(--bg-hover); }
+.nav-item.active { background: var(--accent); color: #fff; }
+.nav-item span { width: 18px; display: inline-block; text-align: center; }
+.sidebar-footer {
+  margin-top: auto;
+  padding: 14px 10px;
+  font-size: 12px;
+  border-top: 1px solid var(--border);
+}
+.muted { color: var(--text-muted); }
+
+.content {
+  flex: 1;
+  padding: 22px 26px 60px;
+  min-width: 0;
+}
+
+/* ===================== PANELS ===================== */
+.panel { display: none; animation: fadein .15s ease; }
+.panel.active { display: block; }
+@keyframes fadein { from { opacity: 0; transform: translateY(4px);} to { opacity: 1; transform: none; } }
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.panel-header h1 { font-size: 20px; margin: 0; }
+
+.filters { display: flex; gap: 8px; flex-wrap: wrap; }
+.filters select, .text-input {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.text-input { width: 100%; margin-bottom: 14px; }
+
+/* ===================== CARDS ===================== */
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px;
+  margin-bottom: 18px;
+  box-shadow: var(--shadow);
+}
+.card h3 { margin: 0 0 12px; font-size: 14.5px; }
+.card-header-row { display: flex; justify-content: space-between; align-items: center; }
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 16px;
+  margin-bottom: 18px;
+}
+.kpi { text-align: center; }
+.kpi-label { font-size: 12px; color: var(--text-muted); margin-bottom: 8px; text-transform: uppercase; letter-spacing: .04em; }
+.kpi-value { font-size: 24px; font-weight: 700; margin-top: 4px; }
+.kpi-big { font-size: 34px; font-weight: 700; }
+.kpi-big.danger { color: var(--danger); }
+.kpi-big.ok { color: var(--ok); }
+.kpi-sub { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+@media (max-width: 980px) { .grid-2 { grid-template-columns: 1fr; } }
+
+.grid-tree {
+  display: grid;
+  grid-template-columns: 360px 1fr;
+  gap: 18px;
+  align-items: start;
+}
+@media (max-width: 900px) { .grid-tree { grid-template-columns: 1fr; } }
+
+/* ===================== CHARTS wrapper ===================== */
+canvas { width: 100% !important; max-width: 100%; }
+
+/* ===================== FILE TREE ===================== */
+.file-tree { font-size: 13px; }
+.tree-node { margin-left: 4px; }
+.tree-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.tree-row:hover { background: var(--bg-hover); }
+.tree-row .twisty { width: 12px; display: inline-block; opacity: .6; font-size: 10px; }
+.tree-children { margin-left: 16px; border-left: 1px dashed var(--border); padding-left: 6px; }
+.badge {
+  display: inline-block;
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 10px;
+  margin-left: 6px;
+  background: var(--bg-hover);
+  color: var(--text-muted);
+}
+.badge.sev-Crítico { background: rgba(239,68,68,.18); color: var(--danger); }
+.badge.sev-Alto { background: rgba(249,115,22,.18); color: var(--high); }
+.badge.sev-Medio { background: rgba(234,179,8,.18); color: var(--warn); }
+.badge.sev-Bajo { background: rgba(34,197,94,.18); color: var(--ok); }
+
+/* ===================== FINDINGS LIST ===================== */
+.findings-list { display: flex; flex-direction: column; gap: 10px; }
+.finding-item {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 14px;
+  cursor: pointer;
+  background: var(--bg-elev);
+  transition: border-color .15s ease;
+}
+.finding-item:hover { border-color: var(--accent); }
+.finding-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.finding-title { font-weight: 600; font-size: 13.5px; }
+.finding-meta { font-size: 11.5px; color: var(--text-muted); margin-top: 4px; }
+.sev-chip {
+  font-size: 11px;
+  padding: 2px 9px;
+  border-radius: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.sev-chip.sev-Crítico { background: rgba(239,68,68,.18); color: var(--danger); }
+.sev-chip.sev-Alto { background: rgba(249,115,22,.18); color: var(--high); }
+.sev-chip.sev-Medio { background: rgba(234,179,8,.18); color: var(--warn); }
+.sev-chip.sev-Bajo { background: rgba(34,197,94,.18); color: var(--ok); }
+.sev-chip.sev-Positivo { background: rgba(34,197,94,.18); color: var(--ok); }
+
+.type-chip {
+  font-size: 10.5px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: var(--bg-hover);
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: .03em;
+}
+
+/* ===================== TABLE ===================== */
+.table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.table th, .table td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.table th { color: var(--text-muted); font-weight: 600; font-size: 12px; text-transform: uppercase; }
+.table tr:hover td { background: var(--bg-hover); }
+
+/* ===================== CODE BLOCKS ===================== */
+.code-block {
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px;
+  overflow-x: auto;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  line-height: 1.55;
+  white-space: pre;
+  max-height: 480px;
+}
+.bad-title { color: var(--danger); }
+.good-title { color: var(--ok); }
+.code-compare select { margin-left: auto; }
+
+/* syntax tokens */
+.tok-kw { color: #c678dd; }
+.tok-str { color: #98c379; }
+.tok-com { color: #6b7280; font-style: italic; }
+.tok-num { color: #d19a66; }
+.tok-fn { color: #61afef; }
+.tok-type { color: #e5c07b; }
+.tok-op { color: #56b6c2; }
+
+/* ===================== TABS ===================== */
+.tabs { display: flex; gap: 6px; }
+.tab {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 7px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 12.5px;
+}
+.tab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+/* ===================== DIAGRAM ===================== */
+.diagram-view svg { width: 100%; height: auto; display: block; }
+.diagram-node rect { stroke-width: 1.5; cursor: pointer; }
+.diagram-node text { fill: #fff; font-size: 11px; font-family: inherit; pointer-events: none; }
+.diagram-edge { stroke: var(--text-muted); stroke-width: 1.4; fill: none; marker-end: url(#arrow); }
+.dep-group { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; }
+.dep-group h4 { margin: 0 0 8px; font-size: 13px; }
+.dep-pill { display: inline-block; background: var(--bg-hover); border-radius: 14px; padding: 4px 10px; font-size: 12px; margin: 2px 4px 2px 0; }
+.flow-step { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-bottom: 1px dashed var(--border); }
+.flow-step:last-child { border-bottom: none; }
+.flow-num { width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; flex-shrink: 0; }
+.flow-step.warn .flow-num { background: var(--warn); }
+.flow-step.ok .flow-num { background: var(--ok); }
+
+/* ===================== FUNCTIONS LIST ===================== */
+.functions-list { display: flex; flex-direction: column; gap: 8px; }
+.func-item { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; background: var(--bg-elev); }
+.func-name { font-family: var(--mono); font-weight: 600; color: var(--accent-2); font-size: 13px; }
+.func-file { font-size: 11.5px; color: var(--text-muted); margin: 2px 0 6px; }
+.func-tags { display: flex; gap: 6px; flex-wrap: wrap; }
+.func-tag { font-size: 10px; background: var(--bg-hover); padding: 2px 8px; border-radius: 10px; color: var(--text-muted); }
+
+/* ===================== GOOD LIST ===================== */
+.good-list { margin: 0; padding-left: 18px; }
+.good-list li { margin-bottom: 8px; }
+
+/* ===================== COST PANEL ===================== */
+.cost-controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px,1fr)); gap: 16px; margin: 14px 0; }
+.cost-controls label { display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; color: var(--text-muted); }
+.cost-controls input[type="range"] { width: 100%; }
+.cost-result { margin-top: 10px; }
+.cost-total { font-size: 18px; margin-bottom: 10px; }
+.cost-total strong { color: var(--accent-2); font-size: 22px; }
+
+/* ===================== AI PANEL ===================== */
+.ai-controls { display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+.ai-controls select { background: var(--bg-elev); border: 1px solid var(--border); color: var(--text); padding: 8px 12px; border-radius: 8px; }
+.ai-output {
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+  padding: 16px;
+  min-height: 70px;
+  font-size: 14px;
+  line-height: 1.6;
+  background: var(--bg-elev);
+}
+
+/* ===================== MODAL ===================== */
+.modal-backdrop {
+  position: fixed; inset: 0; background: rgba(0,0,0,.55);
+  display: none; align-items: center; justify-content: center; z-index: 100; padding: 20px;
+}
+.modal-backdrop.open { display: flex; }
+.modal {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  max-width: 760px; width: 100%;
+  max-height: 86vh; overflow-y: auto;
+  padding: 26px;
+  position: relative;
+  box-shadow: var(--shadow);
+}
+.modal-close {
+  position: absolute; top: 14px; right: 14px;
+  background: var(--bg-hover); border: none; color: var(--text);
+  width: 30px; height: 30px; border-radius: 8px; cursor: pointer;
+}
+.modal h2 { margin-top: 0; }
+.modal-section { margin-top: 16px; }
+.modal-section h4 { margin: 0 0 6px; font-size: 12px; text-transform: uppercase; color: var(--text-muted); letter-spacing: .04em; }
+
+/* ===================== SCROLLBARS ===================== */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 6px; }
+
+/* ===================== PRINT (Exportar PDF) ===================== */
+@media print {
+  .topbar, .sidebar, .filters, .modal-backdrop, .tabs, .cost-controls, .ai-controls { display: none !important; }
+  .layout { display: block; }
+  .content { padding: 0; }
+  .panel { display: block !important; page-break-after: always; }
+  .card { box-shadow: none; border: 1px solid #ccc; }
+  body { background: #fff; color: #000; }
+}
+
+/* ===================== RESPONSIVE ===================== */
+@media (max-width: 760px) {
+  :root { --sidebar-w: 230px; }
+  .searchbox { display: none; }
+  .sidebar { position: fixed; left: 0; top: var(--topbar-h); z-index: 60; box-shadow: var(--shadow); }
+  .sidebar:not(.collapsed) { margin-left: 0; }
+  .sidebar.collapsed { margin-left: calc(-1 * var(--sidebar-w)); }
+}
+
+  </style>
+</head>
+<body data-theme="dark">
+
+  <!-- ============ TOPBAR ============ -->
+  <header class="topbar">
+    <button id="toggleSidebar" class="icon-btn" title="Mostrar/ocultar menú">☰</button>
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <span>Auditoría <strong>GastroFlow</strong></span>
+    </div>
+
+    <div class="searchbox">
+      <span class="search-icon">🔎</span>
+      <input id="globalSearch" type="text" placeholder="Buscar hallazgos, archivos, funciones... (Ctrl+K)" />
+      <span id="searchCount" class="search-count"></span>
+    </div>
+
+    <div class="topbar-actions">
+      <button id="btnExportJson" class="btn ghost" title="Exportar JSON">⇩ JSON</button>
+      <button id="btnExportMd" class="btn ghost" title="Exportar Markdown">⇩ MD</button>
+      <button id="btnExportPdf" class="btn ghost" title="Exportar PDF">⇩ PDF</button>
+      <button id="toggleTheme" class="icon-btn" title="Modo oscuro/claro">🌙</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <!-- ============ SIDEBAR ============ -->
+    <nav class="sidebar" id="sidebar">
+      <div class="sidebar-section-label">General</div>
+      <button class="nav-item active" data-target="dashboard"><span>📊</span>Dashboard</button>
+      <button class="nav-item" data-target="arbol"><span>🌳</span>Árbol del proyecto</button>
+      <button class="nav-item" data-target="funciones"><span>🧩</span>Buscador de funciones</button>
+
+      <div class="sidebar-section-label">Hallazgos</div>
+      <button class="nav-item" data-target="riesgos"><span>⚠️</span>Riesgos</button>
+      <button class="nav-item" data-target="bugs"><span>🐞</span>Bugs</button>
+      <button class="nav-item" data-target="vulnerabilidades"><span>🛡️</span>Vulnerabilidades</button>
+      <button class="nav-item" data-target="hallazgos"><span>🔍</span>Todos los hallazgos</button>
+      <button class="nav-item" data-target="recomendaciones"><span>✅</span>Recomendaciones</button>
+
+      <div class="sidebar-section-label">Código</div>
+      <button class="nav-item" data-target="comparador"><span>⇄</span>Comparador Antes/Después</button>
+      <button class="nav-item" data-target="diagramas"><span>🗺️</span>Diagramas</button>
+
+      <div class="sidebar-section-label">Paneles</div>
+      <button class="nav-item" data-target="supabase"><span>🟢</span>Supabase</button>
+      <button class="nav-item" data-target="seguridad"><span>🔐</span>Seguridad</button>
+      <button class="nav-item" data-target="performance"><span>⚡</span>Performance</button>
+      <button class="nav-item" data-target="escalabilidad"><span>📈</span>Escalabilidad</button>
+      <button class="nav-item" data-target="costes"><span>💲</span>Costes</button>
+      <button class="nav-item" data-target="ia"><span>🤖</span>IA / Recomendaciones</button>
+
+      <div class="sidebar-footer">
+        <div>GastroFlow Audit</div>
+        <div class="muted" id="metaDate"></div>
+      </div>
+    </nav>
+
+    <!-- ============ MAIN ============ -->
+    <main class="content" id="content">
+
+      <!-- ===================== DASHBOARD ===================== -->
+      <section class="panel active" id="panel-dashboard">
+        <div class="panel-header">
+          <h1>Dashboard general</h1>
+          <div class="filters" id="filtersBar">
+            <select id="filterSeverity">
+              <option value="">Severidad: todas</option>
+              <option value="Crítico">Crítico</option>
+              <option value="Alto">Alto</option>
+              <option value="Medio">Medio</option>
+              <option value="Bajo">Bajo</option>
+            </select>
+            <select id="filterArea">
+              <option value="">Área: todas</option>
+              <option value="seguridad">Seguridad</option>
+              <option value="calidad">Calidad</option>
+              <option value="performance">Rendimiento</option>
+              <option value="arquitectura">Arquitectura</option>
+              <option value="escalabilidad">Escalabilidad</option>
+            </select>
+            <button id="clearFilters" class="btn ghost small">Limpiar filtros</button>
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="card kpi">
+            <div class="kpi-label">Score general</div>
+            <canvas id="gaugeScore" width="160" height="100"></canvas>
+            <div class="kpi-value" id="kpiScoreGeneral">--</div>
+          </div>
+          <div class="card kpi">
+            <div class="kpi-label">Hallazgos totales</div>
+            <div class="kpi-big" id="kpiTotal">--</div>
+            <div class="kpi-sub" id="kpiTotalSub">--</div>
+          </div>
+          <div class="card kpi">
+            <div class="kpi-label">Críticos / Altos</div>
+            <div class="kpi-big danger" id="kpiCritAlto">--</div>
+            <div class="kpi-sub">requieren acción inmediata</div>
+          </div>
+          <div class="card kpi">
+            <div class="kpi-label">Tablas con RLS</div>
+            <div class="kpi-big ok" id="kpiRls">--</div>
+            <div class="kpi-sub">cobertura de aislamiento multi-tenant</div>
+          </div>
+          <div class="card kpi">
+            <div class="kpi-label">Edge Functions</div>
+            <div class="kpi-big" id="kpiEdge">--</div>
+            <div class="kpi-sub">auditadas manualmente</div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3>Score por módulo</h3>
+            <canvas id="chartModules" height="220"></canvas>
+          </div>
+          <div class="card">
+            <h3>Hallazgos por severidad</h3>
+            <canvas id="chartSeverity" height="220"></canvas>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Hallazgos por área</h3>
+          <canvas id="chartArea" height="160"></canvas>
+        </div>
+
+        <div class="card">
+          <div class="card-header-row">
+            <h3>Últimos hallazgos relevantes</h3>
+          </div>
+          <div id="dashboardFindingsList" class="findings-list"></div>
+        </div>
+      </section>
+
+      <!-- ===================== ÁRBOL / NAVEGADOR DE ARCHIVOS ===================== -->
+      <section class="panel" id="panel-arbol">
+        <div class="panel-header"><h1>Árbol del proyecto · Navegador de archivos</h1></div>
+        <div class="grid-tree">
+          <div class="card tree-card">
+            <div id="fileTree" class="file-tree"></div>
+          </div>
+          <div class="card">
+            <h3 id="fileDetailTitle">Seleccioná un archivo</h3>
+            <div id="fileDetailBody" class="muted">Hacé click en un archivo del árbol para ver notas y hallazgos asociados.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================== BUSCADOR DE FUNCIONES ===================== -->
+      <section class="panel" id="panel-funciones">
+        <div class="panel-header"><h1>Buscador de funciones</h1></div>
+        <input id="funcSearch" type="text" class="text-input" placeholder="Buscar por nombre, archivo o tag (auth, rls, caja, stock...)" />
+        <div id="functionsList" class="functions-list"></div>
+      </section>
+
+      <!-- ===================== RIESGOS ===================== -->
+      <section class="panel" id="panel-riesgos">
+        <div class="panel-header"><h1>Riesgos</h1></div>
+        <div id="riesgosList" class="findings-list"></div>
+      </section>
+
+      <!-- ===================== BUGS ===================== -->
+      <section class="panel" id="panel-bugs">
+        <div class="panel-header"><h1>Bugs</h1></div>
+        <div id="bugsList" class="findings-list"></div>
+      </section>
+
+      <!-- ===================== VULNERABILIDADES ===================== -->
+      <section class="panel" id="panel-vulnerabilidades">
+        <div class="panel-header"><h1>Vulnerabilidades</h1></div>
+        <div id="vulnList" class="findings-list"></div>
+      </section>
+
+      <!-- ===================== TODOS LOS HALLAZGOS ===================== -->
+      <section class="panel" id="panel-hallazgos">
+        <div class="panel-header"><h1>Todos los hallazgos</h1></div>
+        <div id="allFindingsList" class="findings-list"></div>
+      </section>
+
+      <!-- ===================== RECOMENDACIONES ===================== -->
+      <section class="panel" id="panel-recomendaciones">
+        <div class="panel-header"><h1>Recomendaciones priorizadas</h1></div>
+        <div class="card">
+          <table class="table" id="recoTable">
+            <thead>
+              <tr><th>Prioridad</th><th>Área</th><th>Problema</th><th>Recomendación</th><th>Esfuerzo</th><th>Impacto</th></tr>
+            </thead>
+            <tbody id="recoTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ===================== COMPARADOR ANTES/DESPUÉS ===================== -->
+      <section class="panel" id="panel-comparador">
+        <div class="panel-header">
+          <h1>Comparador Antes / Después</h1>
+          <select id="comparatorSelect"></select>
+        </div>
+        <div class="grid-2 code-compare">
+          <div class="card">
+            <h3 class="bad-title">❌ Antes</h3>
+            <pre id="codeBefore" class="code-block"></pre>
+          </div>
+          <div class="card">
+            <h3 class="good-title">✅ Después</h3>
+            <pre id="codeAfter" class="code-block"></pre>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Recomendación</h3>
+          <p id="comparatorReco" class="muted"></p>
+        </div>
+      </section>
+
+      <!-- ===================== DIAGRAMAS ===================== -->
+      <section class="panel" id="panel-diagramas">
+        <div class="panel-header">
+          <h1>Diagramas</h1>
+          <div class="tabs" id="diagramTabs">
+            <button class="tab active" data-diagram="arquitectura">Arquitectura</button>
+            <button class="tab" data-diagram="dependencias">Dependencias</button>
+            <button class="tab" data-diagram="flujo">Flujo de datos</button>
+          </div>
+        </div>
+        <div class="card">
+          <div id="diagramArquitectura" class="diagram-view"></div>
+          <div id="diagramDependencias" class="diagram-view" style="display:none"></div>
+          <div id="diagramFlujo" class="diagram-view" style="display:none"></div>
+        </div>
+      </section>
+
+      <!-- ===================== PANEL SUPABASE ===================== -->
+      <section class="panel" id="panel-supabase">
+        <div class="panel-header"><h1>Panel de Supabase</h1></div>
+        <div class="kpi-grid">
+          <div class="card kpi"><div class="kpi-label">Tablas auditadas</div><div class="kpi-big" id="sbTables">--</div></div>
+          <div class="card kpi"><div class="kpi-label">Cobertura RLS</div><div class="kpi-big ok" id="sbRls">--</div></div>
+          <div class="card kpi"><div class="kpi-label">Edge Functions</div><div class="kpi-big" id="sbEdge">--</div></div>
+          <div class="card kpi"><div class="kpi-label">Migraciones</div><div class="kpi-big" id="sbMig">--</div></div>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <h3>Buckets de Storage</h3>
+            <div id="sbBuckets"></div>
+          </div>
+          <div class="card">
+            <h3>Funciones SECURITY DEFINER</h3>
+            <div id="sbSecDef"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================== PANEL SEGURIDAD ===================== -->
+      <section class="panel" id="panel-seguridad">
+        <div class="panel-header"><h1>Panel de Seguridad</h1></div>
+        <div class="card">
+          <h3>Distribución de severidad (seguridad)</h3>
+          <canvas id="chartSecuritySeverity" height="180"></canvas>
+        </div>
+        <div class="card">
+          <h3>Hallazgos de seguridad</h3>
+          <div id="securityList" class="findings-list"></div>
+        </div>
+      </section>
+
+      <!-- ===================== PANEL PERFORMANCE ===================== -->
+      <section class="panel" id="panel-performance">
+        <div class="panel-header"><h1>Panel de Performance</h1></div>
+        <div class="grid-2">
+          <div class="card">
+            <h3>Problemas detectados</h3>
+            <div id="perfIssues" class="findings-list"></div>
+          </div>
+          <div class="card">
+            <h3>✅ Buenas prácticas confirmadas</h3>
+            <ul id="perfGood" class="good-list"></ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================== PANEL ESCALABILIDAD ===================== -->
+      <section class="panel" id="panel-escalabilidad">
+        <div class="panel-header"><h1>Panel de Escalabilidad</h1></div>
+        <div class="card">
+          <table class="table">
+            <thead><tr><th>Aspecto</th><th>Estado</th><th>Nota</th></tr></thead>
+            <tbody id="scalabilityBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ===================== PANEL COSTES ===================== -->
+      <section class="panel" id="panel-costes">
+        <div class="panel-header"><h1>Panel de Costes (estimador interactivo)</h1></div>
+        <div class="card">
+          <p class="muted">Estimación aproximada de costo mensual en Supabase según uso. Ajustá los valores — el cálculo es 100% client-side, sin conexión a billing real.</p>
+          <div class="cost-controls">
+            <label>Empresas activas
+              <input type="range" id="costCompanies" min="1" max="500" value="20" />
+              <span id="costCompaniesVal">20</span>
+            </label>
+            <label>GB de base de datos
+              <input type="range" id="costDb" min="0" max="50" value="2" />
+              <span id="costDbVal">2</span> GB
+            </label>
+            <label>GB de Storage
+              <input type="range" id="costStorage" min="0" max="100" value="5" />
+              <span id="costStorageVal">5</span> GB
+            </label>
+            <label>Invocaciones Edge Functions / mes (millones)
+              <input type="range" id="costEdge" min="0" max="20" value="1" step="0.5" />
+              <span id="costEdgeVal">1</span> M
+            </label>
+          </div>
+          <div class="cost-result">
+            <div class="cost-total">Estimado mensual: <strong id="costTotal">$25.00</strong> USD</div>
+            <canvas id="chartCosts" height="160"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================== PANEL IA ===================== -->
+      <section class="panel" id="panel-ia">
+        <div class="panel-header"><h1>Panel de IA — recomendaciones</h1></div>
+        <div class="card">
+          <p class="muted">Motor de reglas local (sin backend, sin llamadas externas). Elegí un foco y generá una recomendación basada en los hallazgos reales de esta auditoría.</p>
+          <div class="ai-controls">
+            <select id="aiFocus">
+              <option value="default">Recomendación general</option>
+              <option value="seguridad">Seguridad</option>
+              <option value="rendimiento">Rendimiento</option>
+              <option value="calidad">Calidad de código</option>
+              <option value="arquitectura">Arquitectura</option>
+              <option value="escalabilidad">Escalabilidad</option>
+            </select>
+            <button id="aiGenerate" class="btn primary">Generar recomendación</button>
+          </div>
+          <div id="aiOutput" class="ai-output"></div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ============ Modal: detalle de hallazgo ============ -->
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal" id="modalFinding">
+      <button class="modal-close" id="modalClose">✕</button>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <script>
+/* =====================================================================
+   AUDIT DATA — GastroFlow
+   Dataset estático generado a partir de la auditoría técnica/seguridad.
+   Editable a mano: todo el dashboard lee de este objeto único.
+   ===================================================================== */
+
+const AUDIT_DATA = {
+  meta: {
+    project: "GastroFlow",
+    stack: "React 18 + TypeScript + Vite + shadcn/ui + Supabase (Auth/Postgres/Storage/Edge Functions)",
+    date: "2026-06-29",
+    scope: "Repositorio completo: ~130 migraciones SQL, 9 Edge Functions, ~90 archivos en src/",
+  },
+
+  kpis: {
+    scoreGeneral: 78,
+    totalHallazgos: 24,
+    criticos: 1,
+    altos: 3,
+    medios: 9,
+    bajos: 11,
+    tablasConRLS: 37,
+    edgeFunctions: 9,
+    migraciones: 130,
+  },
+
+  moduleScores: [
+    { name: "Seguridad (RLS + Storage)", score: 82, area: "seguridad" },
+    { name: "Edge Functions", score: 70, area: "seguridad" },
+    { name: "Arquitectura", score: 80, area: "arquitectura" },
+    { name: "Calidad de código", score: 68, area: "calidad" },
+    { name: "Rendimiento", score: 65, area: "performance" },
+    { name: "Escalabilidad", score: 78, area: "escalabilidad" },
+    { name: "Manejo de errores", score: 60, area: "calidad" },
+  ],
+
+  severityBreakdown: [
+    { label: "Crítico", value: 1, color: "#ef4444" },
+    { label: "Alto", value: 3, color: "#f97316" },
+    { label: "Medio", value: 9, color: "#eab308" },
+    { label: "Bajo", value: 11, color: "#22c55e" },
+  ],
+
+  areaBreakdown: [
+    { label: "Seguridad", value: 9 },
+    { label: "Calidad", value: 9 },
+    { label: "Performance", value: 4 },
+    { label: "Arquitectura", value: 2 },
+  ],
+
+  /* ===================== ÁRBOL DE ARCHIVOS ===================== */
+  fileTree: {
+    name: "GASTROFLOWCODEBASE",
+    type: "dir",
+    children: [
+      {
+        name: "src", type: "dir", children: [
+          {
+            name: "hooks", type: "dir", children: [
+              { name: "useAuth.tsx", type: "file", findings: ["f-auth-001"], note: "Hidratación de sesión, mejor módulo de manejo de errores del proyecto." },
+              { name: "useEmployeeAuth.tsx", type: "file", findings: ["f-auth-002"], note: "Identidad operativa de empleados, gates de UX no de datos." },
+              { name: "useCashRegister.tsx", type: "file", findings: ["bug-001", "ts-001"], note: "Casts `any` sin validar forma del dato." },
+              { name: "useCompanyData.ts", type: "file", findings: ["bug-002", "bug-003", "arch-001"], note: "Archivo god-object: productos, clientes, fiados, delivery, cobros." },
+              { name: "useStock.ts", type: "file", findings: ["perf-002", "ts-002"], note: "Reportes agregados 100% en memoria de cliente." },
+              { name: "useCashClosureAdjustments.ts", type: "file", findings: ["ts-003"] },
+              { name: "useEmployees.ts", type: "file", findings: ["ux-001"] },
+            ],
+          },
+          {
+            name: "lib", type: "dir", children: [
+              { name: "fullLogout.ts", type: "file", note: "✅ Logout exhaustivo: signOut + storage + cache + SW." },
+              { name: "stock.ts", type: "file", findings: ["bug-004"], note: "Descuento de stock sin atomicidad (lost update)." },
+              { name: "cancelSale.ts", type: "file", findings: ["ts-004"] },
+              { name: "telemetry.ts", type: "file", note: "Telemetría de fallos de auth, dedupe + rate limit cliente." },
+              { name: "billing/", type: "dir", children: [
+                { name: "arcaInvoicing.ts", type: "file" },
+                { name: "postSaleInvoice.ts", type: "file" },
+              ]},
+            ],
+          },
+          {
+            name: "components", type: "dir", children: [
+              { name: "routes/ProtectedRoutes.tsx", type: "file", note: "✅ Guards de sesión correctos (SuperAdminRoute/AdminRoute/PublicRoute)." },
+              { name: "routes/EmployeeRoute.tsx", type: "file" },
+              { name: "routes/CapabilityRoute.tsx", type: "file" },
+              { name: "ErrorBoundary.tsx", type: "file", note: "✅ Boundary global con log estable." },
+              { name: "dashboard/CashRegisterDialog.tsx", type: "file", findings: ["bug-005"] },
+            ],
+          },
+          {
+            name: "integrations/supabase", type: "dir", children: [
+              { name: "client.ts", type: "file", note: "✅ Usa anon key, nunca service_role en el cliente." },
+              { name: "types.ts", type: "file", findings: ["ts-001"], note: "Desactualizado: faltan tablas nuevas (stock_movements, cash_closure_adjustments)." },
+            ],
+          },
+        ],
+      },
+      {
+        name: "supabase", type: "dir", children: [
+          {
+            name: "functions", type: "dir", children: [
+              { name: "employee-login/index.ts", type: "file", findings: ["vuln-001"], note: "🔴 Login sin filtrar por company_id + sin rate limit." },
+              { name: "employee-verify/index.ts", type: "file", findings: ["vuln-002"], note: "🟠 Sin rate limiting." },
+              { name: "employee-manage-password/index.ts", type: "file", findings: ["vuln-003", "vuln-004"] },
+              { name: "reset-company-admin-password/index.ts", type: "file", findings: ["info-001"], note: "Aceptado por decisión de producto." },
+              { name: "create-super-admin/index.ts", type: "file", findings: ["perf-003"] },
+              { name: "register-company/index.ts", type: "file", findings: ["vuln-005"] },
+              { name: "arca-emit-invoice/index.ts", type: "file", note: "✅ Mejor función del proyecto: JWT + company_id server-side + idempotencia." },
+              { name: "arca-test-connection/index.ts", type: "file", note: "✅ Validación admin server-side." },
+              { name: "report-client-error/index.ts", type: "file", note: "✅ Zod + rate limit en 2 niveles + nunca confía en company_id del body." },
+              { name: "_shared/employeePassword.ts", type: "file", note: "bcrypt cost 10 + upgrade transparente desde SHA-256 legacy." },
+            ],
+          },
+          {
+            name: "migrations", type: "dir", children: [
+              { name: "(~130 archivos .sql)", type: "file", findings: ["rls-001", "rls-002", "rls-003"], note: "Aislamiento multi-tenant consistente por company_id." },
+            ],
+          },
+        ],
+      },
+      { name: ".env", type: "file", note: "✅ Solo anon key pública, nunca service_role." },
+    ],
+  },
+
+  /* ===================== FINDINGS (todo unificado) ===================== */
+  findings: [
+    // ---- VULNERABILIDADES ----
+    {
+      id: "vuln-001", type: "vulnerabilidad", area: "seguridad", severity: "Crítico",
+      title: "employee-login sin filtro company_id + sin rate limiting",
+      file: "supabase/functions/employee-login/index.ts", line: "43-48",
+      description: "La búsqueda de empleado usa .eq(\"username\", username) sin acotar por company_id, combinado con ausencia total de rate limiting.",
+      trigger: "Cualquier request POST con username+password de un empleado activo de cualquier empresa.",
+      impact: "Permite fuerza bruta de usuario+contraseña contra la base global de empleados de todas las empresas, sin necesidad de conocer a cuál pertenecen.",
+      cvss: "7.5 (Alto)",
+      before: `const { data: employee, error: empErr } = await admin
+  .from("employees")
+  .select("id, company_id, full_name, username, role, status, avatar_url, password_hash, is_cashier")
+  .eq("username", username)
+  .eq("status", "active")
+  .maybeSingle();`,
+      after: `const companyId = String(body?.company_id ?? "").trim();
+if (!companyId) {
+  return new Response(JSON.stringify({ error: "Empresa requerida" }), { status: 400, headers: corsHeaders });
+}
+if (isRateLimited(\`\${clientIp}:\${companyId}:\${username}\`)) {
+  return new Response(JSON.stringify({ error: "Demasiados intentos. Probá en unos minutos." }), { status: 429, headers: corsHeaders });
+}
+const { data: employee, error: empErr } = await admin
+  .from("employees")
+  .select("id, company_id, full_name, username, role, status, avatar_url, password_hash, is_cashier")
+  .eq("company_id", companyId)   // <- filtro que faltaba
+  .eq("username", username)
+  .eq("status", "active")
+  .maybeSingle();`,
+      lang: "typescript",
+      recommendation: "Requerir company_id explícito desde el cliente + reusar el rate limiter en memoria ya implementado en report-client-error/index.ts.",
+      effort: "2-3h", impact_label: "Altísimo",
+    },
+    {
+      id: "vuln-002", type: "vulnerabilidad", area: "seguridad", severity: "Alto",
+      title: "employee-verify sin rate limiting",
+      file: "supabase/functions/employee-verify/index.ts", line: "22-32",
+      description: "Acepta company_id arbitrario del body sin acotarlo al caller, y no implementa ningún control de tasa de intentos.",
+      trigger: "Requests repetidos probando combinaciones de username/password contra un company_id conocido.",
+      impact: "Fuerza bruta sin fricción, acotada a una empresa si se conoce su UUID.",
+      cvss: "6.5 (Medio/Alto)",
+      before: `// Sin rate limiting de ningún tipo antes de comparar password`,
+      after: `if (isRateLimited(\`\${clientIp}:\${companyId}:\${username}\`)) {
+  return json(429, { error: "Demasiados intentos" });
+}`,
+      lang: "typescript",
+      recommendation: "Rate limit: 3 intentos fallidos = bloqueo 5 min por (IP, company_id, username).",
+      effort: "1h", impact_label: "Alto",
+    },
+    {
+      id: "vuln-003", type: "vulnerabilidad", area: "seguridad", severity: "Bajo",
+      title: "Password mínimo de empleado: 4 caracteres",
+      file: "supabase/functions/employee-manage-password/index.ts", line: "93-94, 134-135",
+      description: "La validación de longitud mínima de contraseña es password.length < 4.",
+      trigger: "Creación o reseteo de password de empleado con 4+ caracteres triviales.",
+      impact: "Facilita fuerza bruta combinado con vuln-001/vuln-002.",
+      cvss: "3.7 (Bajo)",
+      before: `if (password.length < 4) return json(400, { error: "Password muy corto" });`,
+      after: `if (password.length < 8) {
+  return json(400, { error: "La contraseña debe tener al menos 8 caracteres" });
+}`,
+      lang: "typescript",
+      recommendation: "Subir el mínimo a 8 caracteres.",
+      effort: "15min", impact_label: "Medio",
+    },
+    {
+      id: "vuln-004", type: "vulnerabilidad", area: "seguridad", severity: "Bajo",
+      title: "Mensajes de error con detalle interno de Postgres",
+      file: "register-company / create-super-admin / employee-manage-password", line: "varios",
+      description: "Algunos catch propagan error.message crudo de Postgres al cliente (ej. violación de constraint).",
+      trigger: "Cualquier excepción no controlada en el flujo (username duplicado, CUIT duplicado, etc.).",
+      impact: "No filtra secretos, pero puede revelar nombres de columnas/constraints internos.",
+      cvss: "3.1 (Bajo)",
+      before: `} catch (e) {
+  return json(500, { error: e.message }); // mensaje crudo de Postgres
+}`,
+      after: `} catch (e) {
+  console.error("GASTROFLOW_REGISTER_COMPANY_ERROR", e);
+  return json(500, { error: "No pudimos completar el registro. Intentá de nuevo." });
+}`,
+      lang: "typescript",
+      recommendation: "Sanitizar todos los mensajes de error devueltos al cliente.",
+      effort: "1h", impact_label: "Medio",
+    },
+    {
+      id: "vuln-005", type: "vulnerabilidad", area: "seguridad", severity: "Bajo",
+      title: "register-company sin rate limiting",
+      file: "supabase/functions/register-company/index.ts", line: "26",
+      description: "Registro público de empresas sin límite de requests por IP.",
+      trigger: "Spam de registros (CUIT/email únicos mitigan parcialmente el abuso).",
+      impact: "Ataque de disponibilidad de baja severidad.",
+      cvss: "3.5 (Bajo)",
+      before: `// Sin rate limit en el endpoint público de registro`,
+      after: `// Rate limit por IP: 5 registros / hora (mismo patrón in-memory que report-client-error)`,
+      lang: "typescript",
+      recommendation: "Rate limit 5 registros/IP/hora.",
+      effort: "1h", impact_label: "Bajo",
+    },
+
+    // ---- BUGS ----
+    {
+      id: "bug-001", type: "bug", area: "calidad", severity: "Medio",
+      title: "Cast `any` sin validar forma del dato en caja",
+      file: "src/hooks/useCashRegister.tsx", line: "86, 240",
+      description: "Se castea el resultado de Supabase a `any` y se accede a propiedades sin validar que existan.",
+      trigger: "Un registro incompleto o con columnas renombradas tras una migración.",
+      impact: "Estado de caja corrupto silenciosamente (id/openedAt/shift undefined).",
+      before: `const d = data as any;
+setCashRegister({ isOpen: true, id: d.id, openedAt: d.opened_at, shift: d.shift as Shift });`,
+      after: `const { data, error } = await supabase
+  .from('cash_registers')
+  .select('id, opened_at, initial_amount, shift')
+  .eq(/* ... */)
+  .maybeSingle();
+if (error || !data) { /* manejar */ return; }
+setCashRegister({ isOpen: true, id: data.id, openedAt: data.opened_at, shift: data.shift as Shift });`,
+      lang: "typescript",
+      recommendation: "Tipar el select explícitamente en lugar de castear a any.",
+      effort: "1h", impact_label: "Medio",
+    },
+    {
+      id: "bug-002", type: "bug", area: "calidad", severity: "Alto",
+      title: "Inserts de cash_movements sin chequeo de error",
+      file: "src/hooks/useCompanyData.ts", line: "663-672, 1028-1036, 1097-1106, 395-405",
+      description: "4+ operaciones insertan un movimiento de caja después de confirmar una venta/gasto/cobro, sin leer el campo error devuelto.",
+      trigger: "Cualquier fallo en el insert secundario (constraint, timeout, tipo de dato) tras confirmar la operación principal.",
+      impact: "La venta/gasto queda registrado pero el arqueo de caja no refleja el movimiento: dinero 'perdido' en el cierre de caja.",
+      before: `await supabase.from("cash_movements").insert({
+  company_id: companyId!, type: "ingreso",
+  concept: withCashierSignature(\`\${table?.name || "Mesa"} cobrada\`),
+  amount: order.total, payment_method: paymentMethod,
+  reference_id: sale.id, reference_type: "sale",
+});
+// nunca se lee \`error\``,
+      after: `const { error: movErr } = await supabase.from("cash_movements").insert({
+  company_id: companyId!, type: "ingreso",
+  concept: withCashierSignature(\`\${table?.name || "Mesa"} cobrada\`),
+  amount: order.total, payment_method: paymentMethod,
+  reference_id: sale.id, reference_type: "sale",
+});
+if (movErr) {
+  console.error("GASTROFLOW_CASH_MOVEMENT_INSERT_FAILED", { saleId: sale.id, error: movErr });
+  toast.error("La venta se registró, pero el movimiento de caja no pudo guardarse. Avisá al admin.");
+}`,
+      lang: "typescript",
+      recommendation: "Verificar y propagar siempre el error de inserts contables; idealmente mover a una RPC transaccional.",
+      effort: "2h", impact_label: "Alto",
+    },
+    {
+      id: "bug-003", type: "bug", area: "arquitectura", severity: "Medio",
+      title: "Operación multi-paso sin atomicidad real (chargeOrder)",
+      file: "src/hooks/useCompanyData.ts", line: "1020-1045",
+      description: "insert de venta + insert de movimiento + delete de items + update de mesa, todo en llamadas independientes sin transacción de Postgres.",
+      trigger: "Cualquier fallo intermedio entre el insert de venta y el update final de la mesa.",
+      impact: "Estados intermedios inconsistentes: mesa no liberada, items no borrados, venta duplicada en reintentos manuales.",
+      before: `const { data: sale, error } = await supabase.from("sales").insert({...}).select().single();
+if (error) throw error;
+await supabase.from("cash_movements").insert({...});
+await supabase.from("order_items").delete().eq("order_id", order.id);
+await supabase.from("restaurant_tables").update({ status: "available" }).eq("id", tableId);`,
+      after: `// CREATE FUNCTION public.charge_order(p_order_id uuid, p_payment_method text, ...)
+// RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER AS $$
+//   -- insert sale + cash_movement + delete order_items + update table
+//   -- todo en la misma transacción de Postgres
+// $$;
+const { data, error } = await supabase.rpc('charge_order', { p_order_id: order.id, p_payment_method: paymentMethod });`,
+      lang: "typescript",
+      recommendation: "Migrar a RPC SECURITY DEFINER transaccional para operaciones financieras multi-tabla.",
+      effort: "4h", impact_label: "Alto",
+    },
+    {
+      id: "bug-004", type: "bug", area: "performance", severity: "Medio",
+      title: "deductStockForSale sin atomicidad (lost update)",
+      file: "src/lib/stock.ts", line: "79-130",
+      description: "Por cada producto: SELECT + cálculo en JS + UPDATE individual, sin operación atómica.",
+      trigger: "Dos cajeros cobrando el mismo producto casi simultáneamente.",
+      impact: "El segundo UPDATE puede sobrescribir el resultado del primero, descontando stock de solo una de las dos ventas.",
+      before: `for (const p of products) {
+  const next = p.stock - qty;
+  await supabase.from("products").update({ stock: next }).eq("id", p.id);
+  await supabase.from("stock_movements" as any).insert({ ... });
+}`,
+      after: `// CREATE FUNCTION public.decrement_stock(p_product_id uuid, p_qty numeric)
+// RETURNS void LANGUAGE sql AS $$
+//   UPDATE public.products SET stock = stock - p_qty WHERE id = p_product_id;
+// $$;
+const { error } = await supabase.rpc('decrement_stock', { p_product_id: p.id, p_qty: qty });
+if (error) console.error("GASTROFLOW_STOCK_DECREMENT_FAILED", { productId: p.id, error });`,
+      lang: "typescript",
+      recommendation: "Reemplazar por UPDATE atómico vía RPC SQL.",
+      effort: "2-3h", impact_label: "Medio-Alto",
+    },
+    {
+      id: "bug-005", type: "bug", area: "calidad", severity: "Bajo",
+      title: "Fetch de empleados sin manejo de error en diálogo de caja",
+      file: "src/components/dashboard/CashRegisterDialog.tsx", line: "83-101",
+      description: "Si la query de empleados activos falla (network/RLS), el error se silencia y la UI solo muestra 'sin empleados'.",
+      trigger: "Fallo de red o rechazo de RLS durante la apertura del diálogo.",
+      impact: "El usuario no se entera de que hubo un error real vs. que efectivamente no hay empleados.",
+      before: `const { data } = await supabase.from("employees").select("id, full_name")
+  .eq("company_id", companyId).eq("status", "active");
+if (cancelled) return;
+setEmployees(filtered); // si error, nunca se setea ni se avisa`,
+      after: `const { data, error } = await supabase.from("employees").select("id, full_name")
+  .eq("company_id", companyId).eq("status", "active");
+if (cancelled) return;
+if (error) { console.error("GASTROFLOW_EMPLOYEES_FETCH_FAILED", error); toast.error("No pudimos cargar empleados"); return; }
+setEmployees(filtered);`,
+      lang: "typescript",
+      recommendation: "Agregar manejo explícito de error en todo useEffect con fetch async.",
+      effort: "30min", impact_label: "Bajo",
+    },
+    {
+      id: "arch-001", type: "hallazgo", area: "arquitectura", severity: "Bajo",
+      title: "useCompanyData.ts: archivo god-object con 7+ dominios de negocio",
+      file: "src/hooks/useCompanyData.ts", line: "—",
+      description: "Productos, categorías, proveedores, mesas, clientes, fiados, gastos, delivery y cobros conviven en un único archivo de 1000+ líneas.",
+      trigger: "Cualquier cambio en un dominio obliga a tocar el mismo archivo que gestionan otros dominios.",
+      impact: "Acoplamiento excesivo: aumenta el riesgo de colisión en revisiones de código a medida que el equipo crece.",
+      before: `// src/hooks/useCompanyData.ts
+export function useProducts() { /* ... */ }
+export function useCustomerCredits() { /* ... */ } // fiados
+export function useDeliveryOrders() { /* ... */ }
+// + chargeOrder, chargeMostrador, payDebtsBulk...`,
+      after: `// src/hooks/company/useProducts.ts
+// src/hooks/company/useCustomerCredits.ts
+// src/hooks/company/useDeliveryOrders.ts
+// src/hooks/company/index.ts → re-exporta todo para no romper imports existentes`,
+      lang: "typescript",
+      recommendation: "Dividir por dominio antes de sumar un módulo grande nuevo (ej. reservas).",
+      effort: "4-6h", impact_label: "Bajo (deuda técnica)",
+    },
+    {
+      id: "ts-002", type: "hallazgo", area: "calidad", severity: "Bajo",
+      title: "useStock.ts: reportes con cast `any` sobre datos de venta",
+      file: "src/hooks/useStock.ts", line: "115, 130",
+      description: "El reporte de ventas por producto castea `sale as any` para leer la columna items.",
+      trigger: "Cambio de forma del JSONB items sin que el tipo TS lo refleje.",
+      impact: "Menos crítico que en flujos financieros (es solo lectura para reporting), pero oculta posibles errores de forma.",
+      before: `const items: any[] = Array.isArray((sale as any).items) ? (sale as any).items : [];`,
+      after: `interface SaleItem { product_id: string; name: string; qty: number; subtotal: number }
+const items: SaleItem[] = Array.isArray(sale.items) ? (sale.items as SaleItem[]) : [];`,
+      lang: "typescript",
+      recommendation: "Tipar explícitamente la forma de items en vez de castear a any.",
+      effort: "1h", impact_label: "Bajo",
+    },
+    {
+      id: "ts-003", type: "hallazgo", area: "calidad", severity: "Medio",
+      title: "useCashClosureAdjustments.ts: todo el cliente Supabase casteado a `any`",
+      file: "src/hooks/useCashClosureAdjustments.ts", line: "41-77",
+      description: "Se castea (supabase as any) antes de encadenar .from(...), desactivando el chequeo de tipos en toda la cadena.",
+      trigger: "Typo en el nombre de tabla o cambio de esquema no detectado en compilación.",
+      impact: "Pierde la principal ventaja de usar TypeScript con el cliente generado de Supabase.",
+      before: `let q = (supabase as any).from("cash_closure_adjustments")...`,
+      after: `// Tras regenerar types.ts con \`supabase gen types\`, la tabla queda
+// incluida en el Database type y el cast deja de ser necesario:
+let q = supabase.from("cash_closure_adjustments")...`,
+      lang: "typescript",
+      recommendation: "Regenerar types.ts (ver ts-001) y eliminar el cast a nivel de cliente.",
+      effort: "30min", impact_label: "Medio",
+    },
+    {
+      id: "ts-004", type: "hallazgo", area: "calidad", severity: "Bajo",
+      title: "cancelSale.ts: mutación de errores tipados como `any`",
+      file: "src/lib/cancelSale.ts", line: "64, 67, 81, 90",
+      description: "Se asigna (err as any).code = '...' y se castea fiadoCredit a any antes de leer sus propiedades.",
+      trigger: "Cambio en la forma del objeto credit sin que el cast lo refleje.",
+      impact: "Anti-patrón de mutación de errores tipados; podría perder validación de propiedades requeridas.",
+      before: `(err as any).code = "FIADO_ALREADY_PAID";
+fiadoCredit = credit as any;`,
+      after: `class FiadoAlreadyPaidError extends Error { code = "FIADO_ALREADY_PAID" as const; }
+const fiadoCredit: CustomerCredit = credit; // tipado real, sin cast`,
+      lang: "typescript",
+      recommendation: "Usar clases de error tipadas en vez de mutar errores genéricos con any.",
+      effort: "1h", impact_label: "Bajo",
+    },
+    {
+      id: "ux-001", type: "hallazgo", area: "calidad", severity: "Medio",
+      title: "useEmployees.ts no expone isLoading/error de forma consistente",
+      file: "src/hooks/useEmployees.ts", line: "—",
+      description: "El hook retorna el spread de useQuery, pero varios consumidores (ej. selector de mozos en MesasDashboard) no muestran loading ni error.",
+      trigger: "Carga lenta de empleados o fallo de red al abrir el selector.",
+      impact: "El usuario ve un selector vacío sin saber si está cargando o si falló.",
+      before: `const { data: employees } = useEmployees();
+// MesasDashboard no usa isLoading/error del hook`,
+      after: `const { data: employees, isLoading, error } = useEmployees();
+if (isLoading) return <Skeleton />;
+if (error) return <ErrorState onRetry={refetch} />;`,
+      lang: "typescript",
+      recommendation: "Propagar siempre isLoading/error desde los hooks de datos hasta el componente que los consume.",
+      effort: "1h", impact_label: "Medio",
+    },
+    {
+      id: "perf-003", type: "riesgo", area: "performance", severity: "Bajo",
+      title: "create-super-admin: listUsers() sin paginación (O(n))",
+      file: "supabase/functions/create-super-admin/index.ts", line: "76",
+      description: "Usa admin.auth.admin.listUsers() para buscar un email en lugar de filtrar antes de iterar.",
+      trigger: "Base de usuarios de Auth con 10k+ registros.",
+      impact: "No es un problema de seguridad hoy, pero escala mal a medida que crece la base de usuarios.",
+      before: `const { data: usersList } = await admin.auth.admin.listUsers();
+const exists = usersList.users.find(u => u.email === email);`,
+      after: `// Filtrar server-side en vez de traer y recorrer todos los usuarios:
+const { data, error } = await admin.from('user_roles')
+  .select('user_id').eq('role', 'super_admin'); // o un lookup más acotado por email`,
+      lang: "typescript",
+      recommendation: "Evitar listUsers() sin filtro; usar una vía de búsqueda acotada por email.",
+      effort: "1h", impact_label: "Bajo (performance, no seguridad)",
+    },
+    {
+      id: "info-001", type: "hallazgo", area: "seguridad", severity: "Bajo",
+      title: "reset-company-admin-password: super_admin puede resetear cualquier empresa",
+      file: "supabase/functions/reset-company-admin-password/index.ts", line: "69-80",
+      description: "Valida correctamente el rol del caller (super_admin) y la pertenencia owner↔empresa antes de disparar el reseteo; no hay bug de autorización.",
+      trigger: "N/A — comportamiento esperado de una herramienta de soporte de plataforma.",
+      impact: "Radio de impacto amplio si una cuenta super_admin es comprometida. Confirmado y aceptado como decisión de producto.",
+      before: "",
+      after: "",
+      lang: "typescript",
+      recommendation: "Habilitar 2FA obligatorio para cuentas super_admin, dado el radio de impacto (buena práctica, no bloqueante).",
+      effort: "—", impact_label: "Informativo (aceptado)",
+    },
+
+    // ---- RIESGOS ----
+    {
+      id: "rls-001", type: "riesgo", area: "seguridad", severity: "Medio",
+      title: "Policy de cash_registers usa subquery en vez de get_user_company_id()",
+      file: "supabase/migrations (cash_registers)", line: "—",
+      description: "Una policy histórica usa IN (SELECT company_id FROM profiles WHERE user_id = auth.uid()) en lugar de la función estándar usada en el resto del esquema.",
+      trigger: "N/A — inconsistencia de patrón, no explotable directamente.",
+      impact: "Mismo resultado funcional pero menos eficiente y menos mantenible; riesgo si profiles diverge de companies.owner_id en el futuro.",
+      before: `CREATE POLICY "Users can view their company cash registers"
+  ON public.cash_registers FOR SELECT
+  USING (company_id IN (SELECT p.company_id FROM public.profiles p WHERE p.user_id = auth.uid()));`,
+      after: `DROP POLICY IF EXISTS "Users can view their company cash registers" ON public.cash_registers;
+CREATE POLICY "Users can view their company cash registers"
+  ON public.cash_registers FOR SELECT TO authenticated
+  USING (company_id = public.get_user_company_id(auth.uid()));`,
+      lang: "sql",
+      recommendation: "Alinear al patrón estándar del resto del esquema.",
+      effort: "30min", impact_label: "Bajo-Medio",
+    },
+    {
+      id: "rls-002", type: "riesgo", area: "seguridad", severity: "Bajo",
+      title: "arca_auth_tokens sin policies explícitas (deny-all implícito)",
+      file: "supabase/migrations (arca_auth_tokens)", line: "—",
+      description: "RLS habilitado pero sin ninguna policy para authenticated/anon; solo GRANT ALL a service_role.",
+      trigger: "N/A — hoy es seguro por ausencia de GRANT, pero no está documentado explícitamente.",
+      impact: "Un futuro GRANT accidental podría abrir la tabla sin que se note en el diff de la migración.",
+      before: `ALTER TABLE public.arca_auth_tokens ENABLE ROW LEVEL SECURITY;
+-- sin policies para authenticated/anon`,
+      after: `CREATE POLICY "deny_all_client_access"
+  ON public.arca_auth_tokens FOR ALL TO authenticated, anon
+  USING (false);`,
+      lang: "sql",
+      recommendation: "Documentar explícitamente la intención de deny-all.",
+      effort: "15min", impact_label: "Bajo",
+    },
+    {
+      id: "rls-003", type: "riesgo", area: "performance", severity: "Medio",
+      title: "Índices creados sin CONCURRENTLY",
+      file: "supabase/migrations (sales, employee_shifts, cash_movements)", line: "—",
+      description: "Todas las migraciones usan CREATE INDEX IF NOT EXISTS (lock exclusivo breve) en vez de CREATE INDEX CONCURRENTLY.",
+      trigger: "Aplicar una migración con índice nuevo sobre una tabla transaccional ya grande.",
+      impact: "Riesgo de downtime/lock en producción a medida que sales/employee_shifts crecen.",
+      before: `CREATE INDEX IF NOT EXISTS idx_sales_company_created_at
+  ON public.sales (company_id, created_at DESC);`,
+      after: `CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_sales_company_created_at
+  ON public.sales (company_id, created_at DESC);
+-- Nota: CONCURRENTLY no puede correr dentro de un bloque de transacción;
+-- requiere una migración dedicada (regla ya documentada en mem/process/index-concurrently-rule.md)`,
+      lang: "sql",
+      recommendation: "Aplicar CONCURRENTLY en toda migración futura sobre tablas ≥100k filas.",
+      effort: "—", impact_label: "Medio",
+    },
+    {
+      id: "perf-002", type: "riesgo", area: "performance", severity: "Alto",
+      title: "Reporte de ventas por producto agregado 100% en cliente",
+      file: "src/hooks/useStock.ts (useProductSalesReport)", line: "79-153",
+      description: "Trae la columna items (JSONB) de todas las ventas del rango y agrega en 2 pasadas de JS en el navegador.",
+      trigger: "Rango de fechas amplio (ej. 1 año) con miles de ventas.",
+      impact: "Cientos de miles de objetos procesados en el navegador, posiblemente en una tablet de mostrador de gama baja.",
+      before: `const { data } = await supabase.from("sales").select("items, created_at").eq("company_id", companyId);
+// 2 pasadas de reduce/map sobre \`data\` en JS`,
+      after: `// CREATE FUNCTION public.product_sales_report(p_company_id uuid, p_from timestamptz, p_to timestamptz)
+// RETURNS TABLE(product_id uuid, product_name text, qty numeric, total numeric)
+// LANGUAGE sql STABLE AS $$
+//   SELECT (item->>'product_id')::uuid, item->>'name',
+//          sum((item->>'qty')::numeric), sum((item->>'subtotal')::numeric)
+//   FROM public.sales, jsonb_array_elements(items) AS item
+//   WHERE company_id = p_company_id AND created_at BETWEEN p_from AND p_to
+//   GROUP BY 1, 2;
+// $$;
+const { data } = await supabase.rpc('product_sales_report', { p_company_id: companyId, p_from: from, p_to: to });`,
+      lang: "typescript",
+      recommendation: "Mover la agregación a una RPC SQL.",
+      effort: "3-4h", impact_label: "Alto",
+    },
+
+    // ---- HALLAZGOS positivos / calidad ----
+    {
+      id: "f-auth-001", type: "hallazgo", area: "calidad", severity: "Bajo",
+      title: "useAuth.tsx: hidratación robusta, mejor módulo del proyecto",
+      file: "src/hooks/useAuth.tsx", line: "—",
+      description: "Timeout individual por query (8s), reintentos exponenciales, dedupe por userId, distinción timeout-reintentable vs error-no-reintentable, telemetría no bloqueante.",
+      trigger: "—", impact: "✅ Reduce falsos deslogueos en redes móviles inestables.",
+      before: "", after: "", lang: "typescript",
+      recommendation: "Usar este módulo como estándar de referencia para el resto de hooks de negocio.",
+      effort: "—", impact_label: "Positivo",
+    },
+    {
+      id: "f-auth-002", type: "hallazgo", area: "seguridad", severity: "Medio",
+      title: "Modelo de empleados: gates de rol = UX, no seguridad de datos",
+      file: "mem/security/employee-role-ux-vs-data.md", line: "—",
+      description: "Empleados comparten sesión auth del dueño vía magic-link; canAccess() es solo UX. Documentado y autoconsciente por el propio equipo.",
+      trigger: "Un cajero técnico puede emitir queries directas desde devtools.",
+      impact: "Cualquier dato sensible debe protegerse con RPC SECURITY DEFINER, no con ocultar un tab.",
+      before: "", after: "", lang: "typescript",
+      recommendation: "Migrar el informe de ventas en Stock (deuda ya identificada por el equipo) a RPC agregada.",
+      effort: "3-4h", impact_label: "Medio",
+    },
+    {
+      id: "ts-001", type: "hallazgo", area: "calidad", severity: "Medio",
+      title: "Uso extendido de `as any` en hooks de negocio críticos",
+      file: "useCashRegister.tsx, useCompanyData.ts, useStock.ts, useEmployeeAuth.tsx", line: "—",
+      description: "Casts a any en caja, fiados, stock y empleados, varios sobre tablas no incluidas en el Database type generado.",
+      trigger: "Cambio de esquema no propagado al tipo TS.",
+      impact: "Pierde validación de compilación en flujos financieros.",
+      before: `(supabase as any).from("cash_closure_adjustments")...`,
+      after: `npx supabase gen types typescript --project-id extczifmumsartltfirh > src/integrations/supabase/types.ts`,
+      lang: "bash",
+      recommendation: "Regenerar types.ts y eliminar los any de tablas no tipadas.",
+      effort: "2h", impact_label: "Medio",
+    },
+  ],
+
+  /* ===================== COMPARADOR ANTES/DESPUÉS ===================== */
+  comparisons: [
+    { id: "vuln-001", label: "employee-login: filtro company_id + rate limit" },
+    { id: "bug-002", label: "cash_movements: chequeo de error" },
+    { id: "bug-003", label: "chargeOrder: atomicidad vía RPC" },
+    { id: "bug-004", label: "deductStockForSale: UPDATE atómico" },
+    { id: "rls-001", label: "RLS cash_registers: alinear patrón" },
+    { id: "rls-003", label: "Índices: CONCURRENTLY" },
+  ],
+
+  /* ===================== DIAGRAMA DE ARQUITECTURA ===================== */
+  architecture: {
+    nodes: [
+      { id: "client", label: "Cliente PWA\n(React + TS)", x: 60, y: 60, w: 200, h: 70, color: "#3b82f6" },
+      { id: "auth", label: "Supabase Auth\n(JWT, magic-link)", x: 340, y: 20, w: 200, h: 70, color: "#8b5cf6" },
+      { id: "rls", label: "Postgres + RLS\n(company_id isolation)", x: 340, y: 130, w: 200, h: 70, color: "#10b981" },
+      { id: "edge", label: "Edge Functions\n(Deno, service_role)", x: 620, y: 20, w: 200, h: 70, color: "#f59e0b" },
+      { id: "storage", label: "Supabase Storage\n(buckets scoped)", x: 620, y: 130, w: 200, h: 70, color: "#06b6d4" },
+      { id: "arca", label: "ARCA / AFIP\n(WSAA + WSFE)", x: 900, y: 20, w: 200, h: 70, color: "#ef4444" },
+      { id: "realtime", label: "Realtime\n(channels)", x: 340, y: 240, w: 200, h: 70, color: "#a855f7" },
+    ],
+    edges: [
+      ["client", "auth"], ["client", "rls"], ["client", "edge"], ["client", "realtime"],
+      ["auth", "rls"], ["edge", "rls"], ["edge", "storage"], ["edge", "arca"], ["client", "storage"],
+    ],
+  },
+
+  /* ===================== DIAGRAMA DE DEPENDENCIAS ===================== */
+  dependencies: {
+    groups: [
+      { name: "Core", color: "#3b82f6", deps: ["react", "react-dom", "react-router-dom", "typescript"] },
+      { name: "Datos / estado", color: "#10b981", deps: ["@supabase/supabase-js", "@tanstack/react-query", "zustand (no usado)"] },
+      { name: "UI", color: "#f59e0b", deps: ["@radix-ui/*", "tailwindcss", "lucide-react", "shadcn/ui", "sonner"] },
+      { name: "Validación", color: "#8b5cf6", deps: ["zod", "react-hook-form", "@hookform/resolvers"] },
+      { name: "Documentos / PDF", color: "#ef4444", deps: ["jspdf", "jspdf-autotable", "qrcode.react", "signature_pad"] },
+      { name: "PWA", color: "#06b6d4", deps: ["vite-plugin-pwa", "workbox-window"] },
+      { name: "Edge (Deno)", color: "#eab308", deps: ["bcryptjs", "zod", "@supabase/supabase-js"] },
+    ],
+  },
+
+  /* ===================== FLUJO DE DATOS: COBRO DE MESA ===================== */
+  dataFlow: {
+    title: "Flujo: cobrar una mesa",
+    steps: [
+      { id: 1, label: "Mozo agrega items a la orden", detail: "INSERT order_items (RLS: company_id)" },
+      { id: 2, label: "Cajero confirma cobro", detail: "chargeOrder() en useCompanyData.ts" },
+      { id: 3, label: "INSERT sales", detail: "Venta registrada, error verificado ✅" },
+      { id: 4, label: "INSERT cash_movements", detail: "⚠️ Sin chequeo de error (bug-002)" },
+      { id: 5, label: "DELETE order_items + UPDATE mesa", detail: "⚠️ Sin transacción real (bug-003)" },
+      { id: 6, label: "deductStockForSale()", detail: "⚠️ Loop sin atomicidad (bug-004)" },
+      { id: 7, label: "(Opcional) arca-emit-invoice", detail: "✅ Validación JWT + company_id server-side" },
+    ],
+  },
+
+  /* ===================== BUSCADOR DE FUNCIONES ===================== */
+  functionsIndex: [
+    { name: "hydrateAuthenticatedUser", file: "src/hooks/useAuth.tsx", desc: "Hidrata rol/profile/empresa con timeout, reintentos y dedupe por userId.", tags: ["auth", "core"] },
+    { name: "performFullLogout", file: "src/lib/fullLogout.ts", desc: "Logout atómico: signOut + limpieza de storage + cache + Service Worker.", tags: ["auth", "seguridad"] },
+    { name: "verifyEmployeePassword", file: "supabase/functions/_shared/employeePassword.ts", desc: "Verifica bcrypt o SHA-256 legacy, con upgrade transparente.", tags: ["seguridad", "edge"] },
+    { name: "fetchCompanyForUser", file: "src/hooks/useAuth.tsx", desc: "Resuelve company_id vía RPC get_user_company_id (dueño o empleado).", tags: ["auth", "rls"] },
+    { name: "chargeOrder", file: "src/hooks/useCompanyData.ts", desc: "Cobra una mesa: inserta venta, movimiento de caja, libera mesa, descuenta stock.", tags: ["caja", "bug"] },
+    { name: "deductStockForSale", file: "src/lib/stock.ts", desc: "Descuenta stock producto por producto tras una venta. Sin atomicidad.", tags: ["stock", "bug"] },
+    { name: "getOpenCashRegister", file: "src/lib/openCashRegister.ts", desc: "Resuelve la caja abierta vigente y su dueño (employee_id).", tags: ["caja"] },
+    { name: "canAccess", file: "src/hooks/useEmployeeAuth.tsx", desc: "Gate de permisos por rol de empleado. Es UX, no seguridad de datos.", tags: ["auth", "seguridad"] },
+    { name: "get_user_company_id", file: "SQL — SECURITY DEFINER", desc: "Resuelve company_id del caller (dueño o empleado) usado en casi todas las policies RLS.", tags: ["rls", "sql"] },
+    { name: "verify_employee_credentials", file: "SQL — SECURITY DEFINER (legacy)", desc: "RPC reemplazada por employee-verify Edge Function; nunca retorna el hash.", tags: ["rls", "sql", "seguridad"] },
+    { name: "reportTelemetry", file: "src/lib/telemetry.ts", desc: "Telemetría no bloqueante de fallos de auth, con dedupe y rate limit en cliente.", tags: ["auth", "observabilidad"] },
+    { name: "isServerConfirmedInvalidSession", file: "src/hooks/useAuth.tsx", desc: "Distingue error de servidor confirmado (purgar sesión) de error transitorio (conservar sesión).", tags: ["auth"] },
+  ],
+
+  /* ===================== PANEL SUPABASE ===================== */
+  supabase: {
+    tables: 37,
+    edgeFunctions: 9,
+    migrations: 130,
+    rlsCoverage: 100,
+    storageBuckets: [
+      { name: "product-images", scope: "company_id (todas las operaciones)", status: "ok" },
+      { name: "fiado-signatures", scope: "company_id, sin UPDATE excepto admin (inmutable)", status: "ok" },
+      { name: "arca-certificates", scope: "company_id + is_company_admin", status: "ok" },
+      { name: "company-logos", scope: "SELECT público, escritura por owner_id + company_id", status: "ok-fixed", note: "Policy original era demasiado permisiva (auth.role()='authenticated' sin scope); corregida en 20260523213308." },
+    ],
+    securityDefinerFunctions: [
+      { name: "get_user_company_id", risk: "bajo", note: "Lookup seguro, base de casi todas las policies." },
+      { name: "is_company_admin", risk: "bajo", note: "Lectura de rol, sin side effects." },
+      { name: "verify_employee_credentials", risk: "bajo", note: "Nunca retorna el hash; EXECUTE revocado a anon." },
+      { name: "validate_employee_shift_role_mode", risk: "bajo", note: "Trigger anti-escalamiento de rol (mozo/cajero)." },
+      { name: "protect_company_cuit", risk: "bajo", note: "Trigger: solo super_admin puede modificar CUIT." },
+      { name: "get_customer_table_view", risk: "medio", note: "Otorgada a anon — scope limitado a 1 mesa, sin enumeración." },
+    ],
+  },
+
+  /* ===================== PANEL PERFORMANCE ===================== */
+  performance: {
+    issues: [
+      { area: "Queries", issue: "select('*') sin paginación en productos, clientes, gastos, proveedores", severity: "Alto" },
+      { area: "Reportes", issue: "Agregación de ventas por producto 100% en cliente (JSONB completo transferido)", severity: "Alto" },
+      { area: "Stock", issue: "useStockMovements(limit=200) fijo, sin paginación real", severity: "Medio" },
+      { area: "N+1", issue: "deductStockForSale: 1 query por producto en vez de batch/RPC", severity: "Medio" },
+      { area: "Bundle", issue: "zustand instalado pero no usado — peso muerto", severity: "Bajo" },
+    ],
+    good: [
+      "Code splitting con React.lazy() en todos los dashboards no críticos para el primer pintado",
+      "React Query con queryClient.clear() consistente en logout/cambio de identidad",
+      "useMemo/useEffect con cleanup por flag 'cancelled' bien aplicado en componentes revisados",
+    ],
+  },
+
+  /* ===================== PANEL ESCALABILIDAD ===================== */
+  scalability: {
+    items: [
+      { label: "Aislamiento multi-tenant", status: "ok", note: "company_id consistente en RLS y Storage; escala horizontalmente sin cambios de esquema." },
+      { label: "Índices en tablas transaccionales", status: "warn", note: "sales/employee_shifts/cash_movements indexadas por (company_id, created_at), pero creadas sin CONCURRENTLY." },
+      { label: "Reportes agregados", status: "warn", note: "Cuello de botella real: agregación en cliente no escala con el volumen de ventas." },
+      { label: "Límites hardcodeados", status: "warn", note: "useStockMovements(limit=200) sin paginación real." },
+      { label: "Realtime", status: "unknown", note: "RealtimeSyncProvider no auditado en profundidad: confirmar que los canales filtran por company_id." },
+      { label: "Storage / CDN", status: "ok", note: "Buckets correctamente scoped por company_id en las 4 políticas verificadas." },
+    ],
+  },
+
+  /* ===================== PANEL COSTES (estimador interactivo) ===================== */
+  costsModel: {
+    // Valores de referencia aproximados (USD/mes) para un estimador client-side.
+    supabaseFreeLimit: { db: 500, storage: 1, edgeInvocations: 500000 },
+    supabaseProBase: 25,
+    costPerExtraGbDb: 0.125,
+    costPerExtraGbStorage: 0.021,
+    costPerMillionEdgeInvocations: 2,
+  },
+
+  /* ===================== PANEL IA (reglas) ===================== */
+  aiRules: [
+    { when: "seguridad", text: "Priorizá vuln-001 (employee-login) antes que cualquier otra tarea: es la única vulnerabilidad con alcance cross-tenant real detectada en todo el proyecto." },
+    { when: "rendimiento", text: "Migrá la agregación de useProductSalesReport a una RPC SQL antes de que el rango de reportes por defecto crezca — hoy es lineal con el volumen de ventas del cliente más grande." },
+    { when: "calidad", text: "Regenerá src/integrations/supabase/types.ts: la mayoría de los `as any` detectados desaparecerían solo con eso, sin tocar lógica." },
+    { when: "arquitectura", text: "useCompanyData.ts concentra 7+ dominios de negocio. Antes de sumar un nuevo módulo grande (ej. reservas), separalo por dominio para no agravar el acoplamiento." },
+    { when: "escalabilidad", text: "Las migraciones futuras sobre sales/employee_shifts deben usar CREATE INDEX CONCURRENTLY — ya está la regla escrita en mem/process/index-concurrently-rule.md, falta aplicarla." },
+    { when: "default", text: "El hallazgo con mejor relación impacto/esfuerzo de todo el informe es bug-002 (chequear errores de cash_movements): 2 horas de trabajo, elimina la causa más probable de descuadres de caja reportados por usuarios." },
+  ],
+};
+
+  </script>
+  <script>
+/* =====================================================================
+   MINI SYNTAX HIGHLIGHTER — vanilla JS, sin dependencias externas.
+   Tokenizador de una sola pasada con regex alternada, para no corromper
+   el orden de reemplazo (evita el clásico bug de "doble-reemplazo").
+   Soporta: typescript/javascript/tsx, sql, bash (best-effort).
+   ===================================================================== */
+
+const Highlighter = (() => {
+  const KEYWORDS_TS = [
+    "const", "let", "var", "function", "return", "if", "else", "for", "while",
+    "switch", "case", "break", "continue", "new", "class", "extends", "implements",
+    "interface", "type", "enum", "import", "export", "from", "default", "async",
+    "await", "try", "catch", "finally", "throw", "typeof", "instanceof", "in", "of",
+    "void", "null", "undefined", "true", "false", "this", "super", "static",
+    "public", "private", "protected", "readonly", "as", "yield", "delete", "do",
+  ];
+
+  const TYPES_TS = [
+    "string", "number", "boolean", "any", "unknown", "never", "object", "Promise",
+    "Array", "Record", "Partial", "Pick", "Omit", "ReactNode", "Error", "void",
+  ];
+
+  const KEYWORDS_SQL = [
+    "SELECT", "FROM", "WHERE", "INSERT", "INTO", "VALUES", "UPDATE", "SET",
+    "DELETE", "CREATE", "TABLE", "ALTER", "DROP", "POLICY", "ON", "FOR", "TO",
+    "USING", "WITH", "CHECK", "AND", "OR", "NOT", "NULL", "DEFAULT", "REFERENCES",
+    "PRIMARY", "KEY", "FUNCTION", "RETURNS", "LANGUAGE", "AS", "SECURITY",
+    "DEFINER", "REVOKE", "GRANT", "ENABLE", "ROW", "LEVEL", "EXISTS", "IF",
+    "TRIGGER", "BEFORE", "AFTER", "EXECUTE", "PROCEDURE", "IN", "ALL",
+    "AUTHENTICATED", "ANON", "SERVICE_ROLE", "DISTINCT", "ORDER", "BY", "DESC",
+    "ASC", "LIMIT", "JOIN", "INDEX", "CONCURRENTLY", "UNIQUE", "CONSTRAINT",
+  ];
+
+  const KEYWORDS_BASH = ["npx", "npm", "echo", "cd", "export", "if", "then", "fi"];
+
+  function escapeHtml(s) {
+    return s
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+  }
+
+  function buildTokenRegex(lang) {
+    const isSql = lang === "sql";
+    const kw = isSql ? KEYWORDS_SQL : lang === "bash" ? KEYWORDS_BASH : KEYWORDS_TS;
+    const kwSrc = kw.map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
+    const typeSrc = TYPES_TS.map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
+
+    // Orden de alternancia importa: comentarios y strings primero (greedy,
+    // no deben tokenizarse por dentro), luego números, keywords, tipos,
+    // y por último identificadores seguidos de '(' (llamadas a función).
+    const parts = [
+      isSql ? /--.*$/ : /\/\/.*$/,                          // comentario de línea
+      /`(?:[^`\\]|\\.)*`/,                                  // template string
+      /"(?:[^"\\]|\\.)*"/,                                  // doble comilla
+      /'(?:[^'\\]|\\.)*'/,                                  // simple comilla
+      /\b\d+\.?\d*\b/,                                      // números
+      new RegExp(`\\b(?:${kwSrc})\\b`, isSql ? "i" : ""),   // keywords
+      !isSql ? new RegExp(`\\b(?:${typeSrc})\\b`) : /(?!)/, // tipos (solo TS)
+      /\b[a-zA-Z_$][\w$]*(?=\()/,                           // llamada a función
+    ];
+
+    return new RegExp(parts.map((r) => `(${r.source})`).join("|"), "gm" + (isSql ? "i" : ""));
+  }
+
+  function classify(match, groups, lang) {
+    const isSql = lang === "sql";
+    const [comment, tpl, dq, sq, num, kwd, typ, fn] = groups;
+    if (comment !== undefined) return ["tok-com", comment];
+    if (tpl !== undefined) return ["tok-str", tpl];
+    if (dq !== undefined) return ["tok-str", dq];
+    if (sq !== undefined) return ["tok-str", sq];
+    if (num !== undefined) return ["tok-num", num];
+    if (kwd !== undefined) return ["tok-kw", kwd];
+    if (typ !== undefined) return ["tok-type", typ];
+    if (fn !== undefined) return ["tok-fn", fn];
+    return [null, match];
+  }
+
+  function highlight(code, lang) {
+    if (!code) return "";
+    const safeLang = ["sql", "typescript", "tsx", "javascript", "bash"].includes(lang) ? lang : "typescript";
+    const escaped = escapeHtml(code);
+    const regex = buildTokenRegex(safeLang);
+
+    let out = "";
+    let lastIndex = 0;
+    let m;
+    regex.lastIndex = 0;
+    while ((m = regex.exec(escaped)) !== null) {
+      if (m.index > lastIndex) out += escaped.slice(lastIndex, m.index);
+      const groups = m.slice(1);
+      const [cls, text] = classify(m[0], groups, safeLang);
+      out += cls ? `<span class="${cls}">${text}</span>` : text;
+      lastIndex = regex.lastIndex;
+      if (m[0].length === 0) regex.lastIndex++; // evitar loop infinito
+    }
+    out += escaped.slice(lastIndex);
+    return out;
+  }
+
+  return { highlight };
+})();
+
+  </script>
+  <script>
+/* =====================================================================
+   CHARTS — gráficos interactivos dibujados a mano sobre <canvas>,
+   sin librerías externas (Chart.js, D3, etc.). Cada función retorna un
+   objeto con .destroy() y .resize() simples para poder redibujar al
+   cambiar de tema (claro/oscuro) o de tamaño de ventana.
+   ===================================================================== */
+
+const Charts = (() => {
+  function themeColors() {
+    const dark = document.body.getAttribute("data-theme") !== "light";
+    return {
+      text: dark ? "#e6e9f0" : "#161a23",
+      muted: dark ? "#8b93a7" : "#5b6275",
+      grid: dark ? "#232a3a" : "#e2e6f0",
+      accent: "#6366f1",
+      accent2: "#22d3ee",
+    };
+  }
+
+  function setupCanvas(canvas) {
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    const w = rect.width || canvas.parentElement.clientWidth || 300;
+    // canvas.height se sobreescribe más abajo (escalado por dpr), así que
+    // no puede usarse como fuente de verdad en redibujados sucesivos (cada
+    // resize duplicaría la altura). Se fija la altura lógica una sola vez.
+    if (!canvas.dataset.logicalHeight) {
+      canvas.dataset.logicalHeight = String(canvas.height || rect.height || 200);
+    }
+    const h = Number(canvas.dataset.logicalHeight);
+    canvas.width = w * dpr;
+    canvas.height = h * dpr;
+    canvas.style.width = w + "px";
+    canvas.style.height = h + "px";
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, w, h };
+  }
+
+  function clear(ctx, w, h) {
+    ctx.clearRect(0, 0, w, h);
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    const rr = Math.min(r, w / 2, Math.abs(h) / 2);
+    ctx.beginPath();
+    const sign = h < 0 ? -1 : 1;
+    ctx.moveTo(x, y);
+    ctx.arcTo(x + w, y, x + w, y + sign * rr, rr);
+    ctx.lineTo(x + w, y + h - sign * rr);
+    ctx.arcTo(x + w, y + h, x + w - rr, y + h, rr);
+    ctx.lineTo(x + rr, y + h);
+    ctx.arcTo(x, y + h, x, y + h - sign * rr, rr);
+    ctx.lineTo(x, y + sign * rr);
+    ctx.arcTo(x, y, x + rr, y, rr);
+    ctx.closePath();
+  }
+
+  /* ---------- GAUGE (score general) ---------- */
+  function gauge(canvas, value, max = 100) {
+    function draw() {
+      const { ctx, w, h } = setupCanvas(canvas);
+      const c = themeColors();
+      clear(ctx, w, h);
+      const cx = w / 2, cy = h - 6, r = Math.min(w / 2 - 10, h - 16);
+      const startAngle = Math.PI;
+      const endAngle = 0;
+      // track
+      ctx.lineWidth = 14;
+      ctx.lineCap = "round";
+      ctx.strokeStyle = c.grid;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, startAngle, endAngle, false);
+      ctx.stroke();
+      // value arc
+      const pct = Math.max(0, Math.min(1, value / max));
+      const valueAngle = startAngle + (endAngle - startAngle) * pct;
+      const color = value >= 80 ? "#22c55e" : value >= 60 ? "#eab308" : "#ef4444";
+      ctx.strokeStyle = color;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, startAngle, valueAngle, false);
+      ctx.stroke();
+      // text
+      ctx.fillStyle = c.text;
+      ctx.font = "700 20px -apple-system, Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(Math.round(value), cx, cy - 10);
+    }
+    draw();
+    return { resize: draw };
+  }
+
+  /* ---------- BAR CHART (horizontal, con tooltip) ---------- */
+  function barChart(canvas, items, opts = {}) {
+    let hoverIdx = -1;
+    function layout(w, h) {
+      const padLeft = opts.horizontal === false ? 30 : Math.max(...items.map(i => i.name?.length || i.label?.length || 0)) * 6 + 20;
+      return { padLeft: Math.min(padLeft, w * 0.42), padTop: 10, padBottom: 24, padRight: 40 };
+    }
+    function draw() {
+      const { ctx, w, h } = setupCanvas(canvas);
+      const c = themeColors();
+      clear(ctx, w, h);
+      const max = opts.max || Math.max(...items.map((i) => i.score ?? i.value), 1);
+      const { padLeft, padTop, padBottom, padRight } = layout(w, h);
+      const rowH = (h - padTop - padBottom) / items.length;
+      const barH = Math.min(rowH * 0.55, 26);
+
+      items.forEach((item, idx) => {
+        const val = item.score ?? item.value;
+        const label = item.name ?? item.label;
+        const y = padTop + idx * rowH + (rowH - barH) / 2;
+        const maxBarW = w - padLeft - padRight;
+        const barW = (val / max) * maxBarW;
+        const color = item.color || (val >= 80 ? "#22c55e" : val >= 60 ? "#eab308" : val >= 40 ? "#f97316" : "#ef4444");
+
+        // label
+        ctx.fillStyle = c.muted;
+        ctx.font = "12px -apple-system, Segoe UI, sans-serif";
+        ctx.textAlign = "right";
+        ctx.fillText(label, padLeft - 10, y + barH / 2 + 4);
+
+        // bar background
+        ctx.fillStyle = c.grid;
+        roundRect(ctx, padLeft, y, maxBarW, barH, 6);
+        ctx.fill();
+
+        // bar value
+        ctx.fillStyle = idx === hoverIdx ? color : color + "cc";
+        roundRect(ctx, padLeft, y, Math.max(barW, 2), barH, 6);
+        ctx.fill();
+
+        // value text
+        ctx.fillStyle = c.text;
+        ctx.textAlign = "left";
+        ctx.font = "600 12px -apple-system, Segoe UI, sans-serif";
+        ctx.fillText(String(val), padLeft + barW + 8, y + barH / 2 + 4);
+      });
+    }
+    draw();
+
+    canvas.onmousemove = (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const y = e.clientY - rect.top;
+      // rect.height son píxeles CSS, igual a la altura lógica fijada en
+      // setupCanvas (nunca usar canvas.height aquí: está escalado por dpr).
+      const { padTop, padBottom } = layout(rect.width, rect.height);
+      const rowH = (rect.height - padTop - padBottom) / items.length;
+      const idx = Math.floor((y - padTop) / rowH);
+      const newIdx = idx >= 0 && idx < items.length ? idx : -1;
+      if (newIdx !== hoverIdx) { hoverIdx = newIdx; draw(); }
+      canvas.title = newIdx >= 0 ? `${items[newIdx].name ?? items[newIdx].label}: ${items[newIdx].score ?? items[newIdx].value}` : "";
+    };
+    canvas.onmouseleave = () => { hoverIdx = -1; draw(); };
+
+    return { resize: draw };
+  }
+
+  /* ---------- DONUT CHART (severidad) ---------- */
+  function donutChart(canvas, items) {
+    let hoverIdx = -1;
+    const total = items.reduce((s, i) => s + i.value, 0) || 1;
+
+    function draw() {
+      const { ctx, w, h } = setupCanvas(canvas);
+      const c = themeColors();
+      clear(ctx, w, h);
+      const cx = w * 0.32, cy = h / 2, r = Math.min(cx, h / 2) - 10;
+      let angle = -Math.PI / 2;
+
+      items.forEach((item, idx) => {
+        const slice = (item.value / total) * Math.PI * 2;
+        const isHover = idx === hoverIdx;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, isHover ? r + 4 : r, angle, angle + slice);
+        ctx.closePath();
+        ctx.fillStyle = item.color;
+        ctx.globalAlpha = isHover ? 1 : 0.92;
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        angle += slice;
+      });
+
+      // hole
+      ctx.beginPath();
+      ctx.arc(cx, cy, r * 0.58, 0, Math.PI * 2);
+      ctx.fillStyle = getComputedStyle(document.body).getPropertyValue("--bg-card") || (c.text === "#161a23" ? "#fff" : "#151a24");
+      ctx.fill();
+      ctx.fillStyle = c.text;
+      ctx.font = "700 18px -apple-system, Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(String(total), cx, cy + 6);
+      ctx.font = "10px -apple-system, Segoe UI, sans-serif";
+      ctx.fillStyle = c.muted;
+      ctx.fillText("total", cx, cy + 20);
+
+      // legend
+      const legendX = w * 0.62;
+      let legendY = h / 2 - (items.length * 22) / 2 + 10;
+      items.forEach((item, idx) => {
+        ctx.fillStyle = item.color;
+        roundRect(ctx, legendX, legendY - 9, 12, 12, 3);
+        ctx.fill();
+        ctx.fillStyle = idx === hoverIdx ? c.text : c.muted;
+        ctx.font = (idx === hoverIdx ? "600 " : "") + "12px -apple-system, Segoe UI, sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillText(`${item.label} (${item.value})`, legendX + 18, legendY);
+        legendY += 22;
+      });
+    }
+    draw();
+
+    canvas.onmousemove = (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left, y = e.clientY - rect.top;
+      const cx = rect.width * 0.32, cy = rect.height / 2, r = Math.min(cx, rect.height / 2) - 10;
+      const dx = x - cx, dy = y - cy;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+      let newIdx = -1;
+      if (dist <= r && dist >= r * 0.58) {
+        let ang = Math.atan2(dy, dx) + Math.PI / 2;
+        if (ang < 0) ang += Math.PI * 2;
+        let acc = 0;
+        for (let i = 0; i < items.length; i++) {
+          const slice = (items[i].value / total) * Math.PI * 2;
+          if (ang >= acc && ang < acc + slice) { newIdx = i; break; }
+          acc += slice;
+        }
+      }
+      if (newIdx !== hoverIdx) { hoverIdx = newIdx; draw(); }
+    };
+    canvas.onmouseleave = () => { hoverIdx = -1; draw(); };
+
+    return { resize: draw };
+  }
+
+  /* ---------- STACKED MINI BAR (área) ---------- */
+  function simpleBarRow(canvas, items) {
+    function draw() {
+      const { ctx, w, h } = setupCanvas(canvas);
+      const c = themeColors();
+      clear(ctx, w, h);
+      const max = Math.max(...items.map((i) => i.value), 1);
+      const gap = 18;
+      const barW = (w - gap * (items.length + 1)) / items.length;
+      items.forEach((item, idx) => {
+        const barH = (item.value / max) * (h - 40);
+        const x = gap + idx * (barW + gap);
+        const y = h - 24 - barH;
+        ctx.fillStyle = item.color || "#6366f1";
+        roundRect(ctx, x, y, barW, barH, 6);
+        ctx.fill();
+        ctx.fillStyle = c.text;
+        ctx.font = "600 13px -apple-system, Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(String(item.value), x + barW / 2, y - 8);
+        ctx.fillStyle = c.muted;
+        ctx.font = "11px -apple-system, Segoe UI, sans-serif";
+        ctx.fillText(item.label, x + barW / 2, h - 8);
+      });
+    }
+    draw();
+    return { resize: draw };
+  }
+
+  return { gauge, barChart, donutChart, simpleBarRow };
+})();
+
+  </script>
+  <script>
+/* =====================================================================
+   APP — orquesta toda la interactividad del dashboard.
+   Sin frameworks, sin backend: solo lee AUDIT_DATA (data.js) y manipula
+   el DOM directamente.
+   ===================================================================== */
+
+(() => {
+  "use strict";
+
+  const D = AUDIT_DATA;
+  const state = {
+    panel: "dashboard",
+    filters: { severity: "", area: "" },
+    search: "",
+    chartRefs: [],
+  };
+
+  /* ===================== UTIL ===================== */
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+  const esc = (s) => String(s ?? "").replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+
+  function download(filename, content, mime) {
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  /* ===================== THEME ===================== */
+  function initTheme() {
+    const saved = localStorage.getItem("gf_audit_theme") || "dark";
+    document.body.setAttribute("data-theme", saved);
+    $("#toggleTheme").textContent = saved === "dark" ? "🌙" : "☀️";
+    $("#toggleTheme").addEventListener("click", () => {
+      const next = document.body.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      document.body.setAttribute("data-theme", next);
+      localStorage.setItem("gf_audit_theme", next);
+      $("#toggleTheme").textContent = next === "dark" ? "🌙" : "☀️";
+      redrawCharts();
+    });
+  }
+
+  /* ===================== SIDEBAR NAV ===================== */
+  function initNav() {
+    $$(".nav-item").forEach((btn) => {
+      btn.addEventListener("click", () => goToPanel(btn.dataset.target));
+    });
+    $("#toggleSidebar").addEventListener("click", () => {
+      $("#sidebar").classList.toggle("collapsed");
+    });
+  }
+
+  function goToPanel(name) {
+    state.panel = name;
+    $$(".nav-item").forEach((b) => b.classList.toggle("active", b.dataset.target === name));
+    $$(".panel").forEach((p) => p.classList.toggle("active", p.id === `panel-${name}`));
+    window.scrollTo({ top: 0, behavior: "instant" in window ? "instant" : "auto" });
+    redrawCharts();
+  }
+
+  /* ===================== SEVERITY ORDER ===================== */
+  const SEV_ORDER = { "Crítico": 0, "Alto": 1, "Medio": 2, "Bajo": 3, "Positivo": 4 };
+
+  function applyFilters(list) {
+    return list.filter((f) => {
+      if (state.filters.severity && f.severity !== state.filters.severity) return false;
+      if (state.filters.area && f.area !== state.filters.area) return false;
+      if (state.search) {
+        const q = state.search.toLowerCase();
+        const hay = `${f.title} ${f.file} ${f.description} ${f.recommendation || ""}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }
+
+  function sortBySeverity(list) {
+    return [...list].sort((a, b) => (SEV_ORDER[a.severity] ?? 9) - (SEV_ORDER[b.severity] ?? 9));
+  }
+
+  /* ===================== FINDING CARD RENDER ===================== */
+  function findingCardHtml(f) {
+    return `
+      <div class="finding-item" data-id="${f.id}">
+        <div class="finding-top">
+          <div class="finding-title">${esc(f.title)}</div>
+          <span class="sev-chip sev-${f.severity}">${esc(f.severity)}</span>
+        </div>
+        <div class="finding-meta">
+          <span class="type-chip">${esc(f.type)}</span>
+          &nbsp;·&nbsp; ${esc(f.file)} ${f.line ? `:${esc(f.line)}` : ""}
+        </div>
+      </div>`;
+  }
+
+  function renderFindingsInto(container, list) {
+    if (!list.length) {
+      container.innerHTML = `<div class="muted">Sin resultados para los filtros actuales.</div>`;
+      return;
+    }
+    container.innerHTML = list.map(findingCardHtml).join("");
+    $$(".finding-item", container).forEach((el) => {
+      el.addEventListener("click", () => openFindingModal(el.dataset.id));
+    });
+  }
+
+  function renderAllFindingPanels() {
+    const all = sortBySeverity(applyFilters(D.findings));
+    renderFindingsInto($("#allFindingsList"), all);
+    renderFindingsInto($("#riesgosList"), sortBySeverity(applyFilters(D.findings.filter((f) => f.type === "riesgo"))));
+    renderFindingsInto($("#bugsList"), sortBySeverity(applyFilters(D.findings.filter((f) => f.type === "bug"))));
+    renderFindingsInto($("#vulnList"), sortBySeverity(applyFilters(D.findings.filter((f) => f.type === "vulnerabilidad"))));
+    renderFindingsInto($("#securityList"), sortBySeverity(applyFilters(D.findings.filter((f) => f.area === "seguridad"))));
+    renderFindingsInto(
+      $("#dashboardFindingsList"),
+      sortBySeverity(D.findings).slice(0, 6)
+    );
+  }
+
+  /* ===================== MODAL ===================== */
+  function openFindingModal(id) {
+    const f = D.findings.find((x) => x.id === id);
+    if (!f) return;
+    const body = $("#modalBody");
+    body.innerHTML = `
+      <span class="sev-chip sev-${f.severity}">${esc(f.severity)}</span>
+      <span class="type-chip" style="margin-left:8px;">${esc(f.type)}</span>
+      <h2>${esc(f.title)}</h2>
+      <div class="muted">${esc(f.file)} ${f.line ? "· línea " + esc(f.line) : ""}</div>
+
+      <div class="modal-section"><h4>Descripción</h4><p>${esc(f.description)}</p></div>
+      ${f.trigger ? `<div class="modal-section"><h4>Condición que lo dispara</h4><p>${esc(f.trigger)}</p></div>` : ""}
+      ${f.impact ? `<div class="modal-section"><h4>Impacto</h4><p>${esc(f.impact)}</p></div>` : ""}
+      ${f.cvss ? `<div class="modal-section"><h4>CVSS estimado</h4><p>${esc(f.cvss)}</p></div>` : ""}
+      ${f.before ? `<div class="modal-section"><h4>❌ Código actual</h4><pre class="code-block">${Highlighter.highlight(f.before, f.lang)}</pre></div>` : ""}
+      ${f.after ? `<div class="modal-section"><h4>✅ Fix recomendado</h4><pre class="code-block">${Highlighter.highlight(f.after, f.lang)}</pre></div>` : ""}
+      ${f.recommendation ? `<div class="modal-section"><h4>Recomendación</h4><p>${esc(f.recommendation)}</p></div>` : ""}
+      ${f.effort ? `<div class="modal-section"><h4>Esfuerzo / Impacto</h4><p>${esc(f.effort)} · ${esc(f.impact_label || "")}</p></div>` : ""}
+    `;
+    $("#modalBackdrop").classList.add("open");
+  }
+
+  function initModal() {
+    $("#modalClose").addEventListener("click", () => $("#modalBackdrop").classList.remove("open"));
+    $("#modalBackdrop").addEventListener("click", (e) => {
+      if (e.target.id === "modalBackdrop") $("#modalBackdrop").classList.remove("open");
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") $("#modalBackdrop").classList.remove("open");
+    });
+  }
+
+  /* ===================== FILTERS / SEARCH ===================== */
+  function initFilters() {
+    $("#filterSeverity").addEventListener("change", (e) => { state.filters.severity = e.target.value; refreshAll(); });
+    $("#filterArea").addEventListener("change", (e) => { state.filters.area = e.target.value; refreshAll(); });
+    $("#clearFilters").addEventListener("click", () => {
+      state.filters = { severity: "", area: "" };
+      $("#filterSeverity").value = "";
+      $("#filterArea").value = "";
+      refreshAll();
+    });
+  }
+
+  function initSearch() {
+    const input = $("#globalSearch");
+    input.addEventListener("input", (e) => {
+      state.search = e.target.value.trim();
+      refreshAll();
+      const count = state.search ? applyFilters(D.findings).length : "";
+      $("#searchCount").textContent = state.search ? `${count} resultado(s)` : "";
+    });
+    document.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        input.focus();
+      }
+    });
+  }
+
+  function refreshAll() {
+    renderAllFindingPanels();
+  }
+
+  /* ===================== DASHBOARD ===================== */
+  function renderDashboard() {
+    $("#kpiScoreGeneral").textContent = D.kpis.scoreGeneral;
+    $("#kpiTotal").textContent = D.kpis.totalHallazgos;
+    $("#kpiTotalSub").textContent = `${D.kpis.criticos} críticos · ${D.kpis.altos} altos · ${D.kpis.medios} medios · ${D.kpis.bajos} bajos`;
+    $("#kpiCritAlto").textContent = D.kpis.criticos + D.kpis.altos;
+    $("#kpiRls").textContent = D.kpis.tablasConRLS;
+    $("#kpiEdge").textContent = D.kpis.edgeFunctions;
+    $("#metaDate").textContent = `Auditoría: ${D.meta.date}`;
+
+    state.chartRefs.push(Charts.gauge($("#gaugeScore"), D.kpis.scoreGeneral, 100));
+    state.chartRefs.push(Charts.barChart($("#chartModules"), D.moduleScores));
+    state.chartRefs.push(Charts.donutChart($("#chartSeverity"), D.severityBreakdown));
+    state.chartRefs.push(Charts.simpleBarRow($("#chartArea"), D.areaBreakdown.map((a) => ({ label: a.label, value: a.value, color: "#6366f1" }))));
+  }
+
+  function renderSecurityPanel() {
+    const secFindings = D.findings.filter((f) => f.area === "seguridad");
+    const bySeverity = ["Crítico", "Alto", "Medio", "Bajo"].map((s) => ({
+      label: s, value: secFindings.filter((f) => f.severity === s).length,
+      color: { "Crítico": "#ef4444", "Alto": "#f97316", "Medio": "#eab308", "Bajo": "#22c55e" }[s],
+    })).filter((x) => x.value > 0);
+    state.chartRefs.push(Charts.donutChart($("#chartSecuritySeverity"), bySeverity));
+  }
+
+  /* ===================== ÁRBOL DE ARCHIVOS ===================== */
+  function renderFileTree() {
+    const root = $("#fileTree");
+    root.innerHTML = "";
+    root.appendChild(buildTreeNode(D.fileTree, true));
+  }
+
+  function severityOfFindings(ids) {
+    if (!ids || !ids.length) return null;
+    const sevs = ids.map((id) => D.findings.find((f) => f.id === id)?.severity).filter(Boolean);
+    return sortBySeverity(sevs.map((s) => ({ severity: s })))[0]?.severity || null;
+  }
+
+  function buildTreeNode(node, isRoot = false) {
+    const wrap = document.createElement("div");
+    wrap.className = "tree-node";
+    const row = document.createElement("div");
+    row.className = "tree-row";
+    const isDir = node.type === "dir";
+    const sev = node.findings ? severityOfFindings(node.findings) : null;
+    row.innerHTML = `
+      <span class="twisty">${isDir ? "▾" : "·"}</span>
+      <span>${isDir ? "📁" : "📄"} ${esc(node.name)}</span>
+      ${sev ? `<span class="badge sev-${sev}">${node.findings.length}</span>` : ""}
+    `;
+    wrap.appendChild(row);
+
+    let childrenWrap;
+    if (isDir && node.children) {
+      childrenWrap = document.createElement("div");
+      childrenWrap.className = "tree-children";
+      node.children.forEach((c) => childrenWrap.appendChild(buildTreeNode(c)));
+      wrap.appendChild(childrenWrap);
+      row.addEventListener("click", () => {
+        const hidden = childrenWrap.style.display === "none";
+        childrenWrap.style.display = hidden ? "" : "none";
+        row.querySelector(".twisty").textContent = hidden ? "▾" : "▸";
+      });
+    } else if (!isDir) {
+      row.addEventListener("click", () => showFileDetail(node));
+    }
+    return wrap;
+  }
+
+  function showFileDetail(node) {
+    $("#fileDetailTitle").textContent = node.name;
+    const findings = (node.findings || []).map((id) => D.findings.find((f) => f.id === id)).filter(Boolean);
+    let html = "";
+    if (node.note) html += `<p>${esc(node.note)}</p>`;
+    if (findings.length) {
+      html += `<div class="findings-list" style="margin-top:10px;">${findings.map(findingCardHtml).join("")}</div>`;
+    } else if (!node.note) {
+      html += `<p class="muted">Sin hallazgos asociados registrados para este archivo.</p>`;
+    }
+    $("#fileDetailBody").innerHTML = html;
+    $$(".finding-item", $("#fileDetailBody")).forEach((el) => {
+      el.addEventListener("click", () => openFindingModal(el.dataset.id));
+    });
+  }
+
+  /* ===================== BUSCADOR DE FUNCIONES ===================== */
+  function renderFunctions(query = "") {
+    const q = query.trim().toLowerCase();
+    const list = D.functionsIndex.filter((f) => {
+      if (!q) return true;
+      return `${f.name} ${f.file} ${f.desc} ${f.tags.join(" ")}`.toLowerCase().includes(q);
+    });
+    const container = $("#functionsList");
+    container.innerHTML = list.length ? list.map((f) => `
+      <div class="func-item">
+        <div class="func-name">${esc(f.name)}()</div>
+        <div class="func-file">${esc(f.file)}</div>
+        <div>${esc(f.desc)}</div>
+        <div class="func-tags">${f.tags.map((t) => `<span class="func-tag">${esc(t)}</span>`).join("")}</div>
+      </div>
+    `).join("") : `<div class="muted">Sin resultados.</div>`;
+  }
+
+  function initFunctionsSearch() {
+    $("#funcSearch").addEventListener("input", (e) => renderFunctions(e.target.value));
+    renderFunctions();
+  }
+
+  /* ===================== RECOMENDACIONES ===================== */
+  function renderRecommendations() {
+    const items = sortBySeverity(D.findings).filter((f) => f.recommendation);
+    const sevToPrio = { "Crítico": "🔴 Crítico", "Alto": "🟠 Alto", "Medio": "🟡 Medio", "Bajo": "🟢 Bajo" };
+    $("#recoTableBody").innerHTML = items.map((f) => `
+      <tr>
+        <td>${sevToPrio[f.severity] || f.severity}</td>
+        <td>${esc(f.area)}</td>
+        <td>${esc(f.title)}</td>
+        <td>${esc(f.recommendation)}</td>
+        <td>${esc(f.effort || "—")}</td>
+        <td>${esc(f.impact_label || "—")}</td>
+      </tr>
+    `).join("");
+  }
+
+  /* ===================== COMPARADOR ===================== */
+  function initComparator() {
+    const select = $("#comparatorSelect");
+    select.innerHTML = D.comparisons.map((c) => `<option value="${c.id}">${esc(c.label)}</option>`).join("");
+    select.addEventListener("change", () => renderComparator(select.value));
+    renderComparator(D.comparisons[0].id);
+  }
+
+  function renderComparator(id) {
+    const f = D.findings.find((x) => x.id === id);
+    if (!f) return;
+    $("#codeBefore").innerHTML = Highlighter.highlight(f.before || "// sin código previo registrado", f.lang);
+    $("#codeAfter").innerHTML = Highlighter.highlight(f.after || "// sin fix registrado", f.lang);
+    $("#comparatorReco").textContent = f.recommendation || "";
+  }
+
+  /* ===================== DIAGRAMAS ===================== */
+  function initDiagramTabs() {
+    $$(".tab", $("#diagramTabs")).forEach((tab) => {
+      tab.addEventListener("click", () => {
+        $$(".tab", $("#diagramTabs")).forEach((t) => t.classList.remove("active"));
+        tab.classList.add("active");
+        $$(".diagram-view").forEach((v) => (v.style.display = "none"));
+        $(`#diagram${capitalize(tab.dataset.diagram)}`).style.display = "";
+      });
+    });
+  }
+  function capitalize(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+
+  function renderArchitectureDiagram() {
+    const { nodes, edges } = D.architecture;
+    const W = 1140, H = 330;
+    let svg = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#8b93a7" />
+        </marker>
+      </defs>`;
+    const byId = Object.fromEntries(nodes.map((n) => [n.id, n]));
+    edges.forEach(([a, b]) => {
+      const na = byId[a], nb = byId[b];
+      const x1 = na.x + na.w, y1 = na.y + na.h / 2;
+      const x2 = nb.x, y2 = nb.y + nb.h / 2;
+      const midX = (x1 + x2) / 2;
+      svg += `<path class="diagram-edge" d="M${x1},${y1} C${midX},${y1} ${midX},${y2} ${x2},${y2}" />`;
+    });
+    nodes.forEach((n) => {
+      const lines = n.label.split("\n");
+      svg += `<g class="diagram-node">
+        <rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="10" fill="${n.color}" stroke="${n.color}">
+          <title>${esc(n.label.replace(/\n/g, " "))}</title>
+        </rect>
+        ${lines.map((l, i) => `<text x="${n.x + n.w / 2}" y="${n.y + n.h / 2 + (i - (lines.length - 1) / 2) * 14 + 4}" text-anchor="middle">${esc(l)}</text>`).join("")}
+      </g>`;
+    });
+    svg += `</svg>`;
+    $("#diagramArquitectura").innerHTML = svg;
+  }
+
+  function renderDependenciesDiagram() {
+    const html = D.dependencies.groups.map((g) => `
+      <div class="dep-group" style="border-left:3px solid ${g.color}">
+        <h4>${esc(g.name)}</h4>
+        ${g.deps.map((d) => `<span class="dep-pill">${esc(d)}</span>`).join("")}
+      </div>
+    `).join("");
+    $("#diagramDependencias").innerHTML = html;
+  }
+
+  function renderDataFlowDiagram() {
+    const html = `<h3 style="margin-top:0">${esc(D.dataFlow.title)}</h3>` + D.dataFlow.steps.map((s) => {
+      const cls = s.detail.includes("⚠️") ? "warn" : s.detail.includes("✅") ? "ok" : "";
+      return `<div class="flow-step ${cls}">
+        <div class="flow-num">${s.id}</div>
+        <div><strong>${esc(s.label)}</strong><div class="muted">${esc(s.detail)}</div></div>
+      </div>`;
+    }).join("");
+    $("#diagramFlujo").innerHTML = html;
+  }
+
+  /* ===================== PANEL SUPABASE ===================== */
+  function renderSupabasePanel() {
+    $("#sbTables").textContent = D.supabase.tables;
+    $("#sbRls").textContent = D.supabase.rlsCoverage + "%";
+    $("#sbEdge").textContent = D.supabase.edgeFunctions;
+    $("#sbMig").textContent = D.supabase.migrations;
+
+    $("#sbBuckets").innerHTML = D.supabase.storageBuckets.map((b) => `
+      <div class="finding-item" style="cursor:default;">
+        <div class="finding-top">
+          <div class="finding-title">${esc(b.name)}</div>
+          <span class="sev-chip sev-Bajo">${b.status === "ok-fixed" ? "Corregido ✓" : "OK ✓"}</span>
+        </div>
+        <div class="finding-meta">${esc(b.scope)}</div>
+        ${b.note ? `<div class="finding-meta" style="margin-top:4px;">${esc(b.note)}</div>` : ""}
+      </div>
+    `).join("");
+
+    $("#sbSecDef").innerHTML = D.supabase.securityDefinerFunctions.map((f) => `
+      <div class="finding-item" style="cursor:default;">
+        <div class="finding-top">
+          <div class="finding-title" style="font-family:var(--mono); font-size:12.5px;">${esc(f.name)}()</div>
+          <span class="sev-chip sev-${f.risk === "bajo" ? "Bajo" : f.risk === "medio" ? "Medio" : "Alto"}">${esc(f.risk)}</span>
+        </div>
+        <div class="finding-meta">${esc(f.note)}</div>
+      </div>
+    `).join("");
+  }
+
+  /* ===================== PANEL PERFORMANCE ===================== */
+  function renderPerformancePanel() {
+    $("#perfIssues").innerHTML = D.performance.issues.map((i) => `
+      <div class="finding-item" style="cursor:default;">
+        <div class="finding-top">
+          <div class="finding-title">${esc(i.issue)}</div>
+          <span class="sev-chip sev-${i.severity}">${esc(i.severity)}</span>
+        </div>
+        <div class="finding-meta">${esc(i.area)}</div>
+      </div>
+    `).join("");
+    $("#perfGood").innerHTML = D.performance.good.map((g) => `<li>${esc(g)}</li>`).join("");
+  }
+
+  /* ===================== PANEL ESCALABILIDAD ===================== */
+  function renderScalabilityPanel() {
+    const statusLabel = { ok: "✅ OK", warn: "⚠️ Atención", unknown: "❓ Por confirmar" };
+    $("#scalabilityBody").innerHTML = D.scalability.items.map((i) => `
+      <tr>
+        <td>${esc(i.label)}</td>
+        <td>${statusLabel[i.status] || i.status}</td>
+        <td class="muted">${esc(i.note)}</td>
+      </tr>
+    `).join("");
+  }
+
+  /* ===================== PANEL COSTES ===================== */
+  function initCostsPanel() {
+    const ids = ["costCompanies", "costDb", "costStorage", "costEdge"];
+    ids.forEach((id) => {
+      $(`#${id}`).addEventListener("input", updateCosts);
+    });
+    updateCosts();
+  }
+
+  function updateCosts() {
+    const companies = Number($("#costCompanies").value);
+    const db = Number($("#costDb").value);
+    const storage = Number($("#costStorage").value);
+    const edgeM = Number($("#costEdge").value);
+
+    $("#costCompaniesVal").textContent = companies;
+    $("#costDbVal").textContent = db;
+    $("#costStorageVal").textContent = storage;
+    $("#costEdgeVal").textContent = edgeM;
+
+    const m = D.costsModel;
+    const base = m.supabaseProBase;
+    const dbExtra = Math.max(0, db - 8) * m.costPerExtraGbDb;
+    const storageExtra = Math.max(0, storage - 100) * m.costPerExtraGbStorage;
+    const edgeExtra = Math.max(0, edgeM - 2) * m.costPerMillionEdgeInvocations;
+    const scaleFactor = 1 + Math.log10(Math.max(companies, 1)) * 0.15;
+    const total = (base + dbExtra + storageExtra + edgeExtra) * scaleFactor;
+
+    $("#costTotal").textContent = `$${total.toFixed(2)}`;
+
+    const breakdown = [
+      { label: "Base Pro", value: Math.round(base), color: "#6366f1" },
+      { label: "DB extra", value: Math.round(dbExtra * scaleFactor), color: "#22d3ee" },
+      { label: "Storage", value: Math.round(storageExtra * scaleFactor), color: "#f59e0b" },
+      { label: "Edge Fns", value: Math.round(edgeExtra * scaleFactor), color: "#ef4444" },
+    ];
+    // El gráfico de costos se redibuja directamente en cada cambio de slider
+    // (no se registra en state.chartRefs: ya se actualiza con cada input,
+    // no necesita ser re-disparado por el resize/theme-toggle global).
+    Charts.simpleBarRow($("#chartCosts"), breakdown);
+  }
+
+  /* ===================== PANEL IA ===================== */
+  function initAiPanel() {
+    $("#aiGenerate").addEventListener("click", () => {
+      const focus = $("#aiFocus").value;
+      const rule = D.aiRules.find((r) => r.when === focus) || D.aiRules.find((r) => r.when === "default");
+      const relevant = D.findings.filter((f) => focus === "default" ? true : f.area === focus || f.area === "rendimiento" && focus === "rendimiento");
+      const top = sortBySeverity(relevant)[0];
+      $("#aiOutput").innerHTML = `
+        <p>${esc(rule.text)}</p>
+        ${top ? `<p class="muted">Hallazgo relacionado de mayor severidad: <strong>${esc(top.title)}</strong> (${esc(top.severity)}) — ${esc(top.file)}.</p>` : ""}
+        <p class="muted" style="margin-top:10px;font-size:11.5px;">⚙️ Generado por un motor de reglas local (sin IA externa, sin conexión a internet).</p>
+      `;
+    });
+  }
+
+  /* ===================== EXPORTS ===================== */
+  function initExports() {
+    $("#btnExportJson").addEventListener("click", () => {
+      download("auditoria-gastroflow.json", JSON.stringify(D, null, 2), "application/json");
+    });
+    $("#btnExportMd").addEventListener("click", () => {
+      download("auditoria-gastroflow.md", buildMarkdown(), "text/markdown");
+    });
+    $("#btnExportPdf").addEventListener("click", () => {
+      window.print();
+    });
+  }
+
+  function buildMarkdown() {
+    let md = `# Auditoría ${D.meta.project}\n\n`;
+    md += `**Fecha:** ${D.meta.date}\n\n**Stack:** ${D.meta.stack}\n\n`;
+    md += `## KPIs\n\n- Score general: ${D.kpis.scoreGeneral}/100\n- Hallazgos totales: ${D.kpis.totalHallazgos}\n`;
+    md += `- Críticos: ${D.kpis.criticos} · Altos: ${D.kpis.altos} · Medios: ${D.kpis.medios} · Bajos: ${D.kpis.bajos}\n\n`;
+    md += `## Score por módulo\n\n`;
+    D.moduleScores.forEach((m) => { md += `- ${m.name}: ${m.score}/100\n`; });
+    md += `\n## Hallazgos\n\n`;
+    sortBySeverity(D.findings).forEach((f) => {
+      md += `### [${f.severity}] ${f.title}\n\n`;
+      md += `- **Tipo:** ${f.type}\n- **Archivo:** ${f.file}${f.line ? " :" + f.line : ""}\n`;
+      md += `- **Descripción:** ${f.description}\n`;
+      if (f.impact) md += `- **Impacto:** ${f.impact}\n`;
+      if (f.recommendation) md += `- **Recomendación:** ${f.recommendation}\n`;
+      if (f.before) md += `\n\`\`\`${f.lang}\n${f.before}\n\`\`\`\n`;
+      if (f.after) md += `\n\`\`\`${f.lang}\n${f.after}\n\`\`\`\n`;
+      md += `\n`;
+    });
+    md += `## Plan de mejora\n\n| Severidad | Área | Problema | Esfuerzo | Impacto |\n|---|---|---|---|---|\n`;
+    sortBySeverity(D.findings).filter((f) => f.recommendation).forEach((f) => {
+      md += `| ${f.severity} | ${f.area} | ${f.title} | ${f.effort || "—"} | ${f.impact_label || "—"} |\n`;
+    });
+    return md;
+  }
+
+  /* ===================== CHART REDRAW (theme/resize) ===================== */
+  function redrawCharts() {
+    state.chartRefs.forEach((c) => { try { c.resize && c.resize(); } catch (_) {} });
+  }
+  window.addEventListener("resize", () => {
+    clearTimeout(window.__gfResizeT);
+    window.__gfResizeT = setTimeout(redrawCharts, 150);
+  });
+
+  /* ===================== INIT ===================== */
+  function init() {
+    initTheme();
+    initNav();
+    initModal();
+    initFilters();
+    initSearch();
+    initDiagramTabs();
+    initComparator();
+    initFunctionsSearch();
+    initCostsPanel();
+    initAiPanel();
+    initExports();
+
+    renderDashboard();
+    renderAllFindingPanels();
+    renderFileTree();
+    renderRecommendations();
+    renderArchitectureDiagram();
+    renderDependenciesDiagram();
+    renderDataFlowDiagram();
+    renderSupabasePanel();
+    renderSecurityPanel();
+    renderPerformancePanel();
+    renderScalabilityPanel();
+  }
+
+  document.addEventListener("DOMContentLoaded", init);
+})();
+
+  </script>
+</body>
+</html>
